@@ -6,14 +6,16 @@ import io
 import json
 import socket
 import sqlite3
+import time
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from .analytics import report
+from .live import GitError, LiveGit
 from .seed import initialize
-from .storage import DEFAULT_DB, metadata, open_readonly
+from .storage import DEFAULT_DB, ROOT, metadata, open_readonly
 
 REPORTS = {"/api/overview": "overview", "/api/reviews": "reviews", "/api/deployments": "deployments"}
 WEB = Path(__file__).parent / "web"
@@ -22,6 +24,8 @@ ASSETS = {
     "/app.css": ("app.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
     "/charts.js": ("charts.js", "text/javascript; charset=utf-8"),
+    "/live.js": ("live.js", "text/javascript; charset=utf-8"),
+    "/live.css": ("live.css", "text/css; charset=utf-8"),
     "/pulse.svg": ("pulse.svg", "image/svg+xml"),
 }
 
@@ -31,8 +35,11 @@ def csv_report(payload):
     stream = io.StringIO(newline="")
     writer = csv.writer(stream)
     writer.writerow(["repo", "synthetic", *fields])
+    name = payload["repo"]
+    if name.lstrip().startswith(("=", "+", "-", "@")):
+        name = "'" + name
     for row in payload["series"]:
-        writer.writerow([payload["repo"], True, *(row[key] for key in fields)])
+        writer.writerow([name, payload["synthetic"], *(row[key] for key in fields)])
     return stream.getvalue().encode("utf-8")
 
 
@@ -57,6 +64,17 @@ class LocalServer(ThreadingHTTPServer):
 
 
 class RequestHandler(BaseHTTPRequestHandler):
+    def live_report(self, url):
+        if "repo" in parse_qs(url.query, keep_blank_values=True):
+            raise ValueError("Select the local working tree with --repo at startup.")
+        days, _ = parse_filters(url.query)
+        payload = self.server.live.report(days)
+        if url.path.endswith(".csv"):
+            self.respond(200, csv_report(payload), "text/csv; charset=utf-8",
+                         f"devpulse-git-{payload['end']}-{days}d.csv")
+        else:
+            self.json(200, payload)
+
     def respond(self, status, data, mime, filename=None):
         self.send_response(status)
         self.send_header("Content-Type", mime)
@@ -79,7 +97,17 @@ class RequestHandler(BaseHTTPRequestHandler):
 
     def do_GET(self):
         try:
+            if self.headers.get("Host") not in (f"127.0.0.1:{self.server.server_port}",
+                                                f"localhost:{self.server.server_port}"):
+                self.json(403, {"error": "Use the local dashboard address."})
+                return
             url = urlsplit(self.path)
+            if url.path in ("/api/git", "/api/git.csv"):
+                self.live_report(url)
+                return
+            if url.path == "/api/version":
+                self.json(200, {"watch": self.server.watch, "version": self.server.version})
+                return
             if url.path in ASSETS:
                 filename, mime = ASSETS[url.path]
                 self.respond(200, (WEB / filename).read_bytes(), mime)
@@ -96,6 +124,8 @@ class RequestHandler(BaseHTTPRequestHandler):
                 self.respond(200, csv_report(payload), "text/csv; charset=utf-8", filename)
             else:
                 self.json(200, payload)
+        except GitError as error:
+            self.json(503, {"error": str(error)})
         except ValueError as error:
             self.json(400, {"error": str(error)})
         except sqlite3.Error:
@@ -107,13 +137,16 @@ class RequestHandler(BaseHTTPRequestHandler):
             self.json(500, {"error": "Unable to load dashboard files."})
 
 
-def create_server(path=DEFAULT_DB, port=8765):
+def create_server(path=DEFAULT_DB, port=8765, repo=ROOT, watch=False):
     if not path.exists():
         initialize(path)
     with closing(open_readonly(path)) as db:
         metadata(db)
     server = LocalServer(("127.0.0.1", port), RequestHandler)
     server.db_path = path
+    server.live = LiveGit(repo)
+    server.watch = watch
+    server.version = str(time.time_ns())
     return server
 
 
@@ -121,10 +154,13 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--db", type=Path, default=DEFAULT_DB)
     parser.add_argument("--port", type=int, default=8765)
+    parser.add_argument("--repo", type=Path, default=ROOT, help="Local Git working tree root")
+    parser.add_argument("--watch", action="store_true", help="Enable browser reload for the development runner")
     args = parser.parse_args()
     try:
-        with create_server(args.db, args.port) as server:
+        with create_server(args.db, args.port, args.repo, args.watch) as server:
             print(f"DevPulse listening at http://127.0.0.1:{server.server_port}", flush=True)
+            print(f"Local Git source: {server.live.root}", flush=True)
             server.serve_forever()
     except KeyboardInterrupt:
         pass

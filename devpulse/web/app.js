@@ -1,4 +1,5 @@
 import { dateText, donut, number, plot, sparkline } from "./charts.js";
+import { startLive, watchDevelopment } from "./live.js";
 
 const $ = selector => document.querySelector(selector);
 const $$ = selector => [...document.querySelectorAll(selector)];
@@ -31,7 +32,7 @@ $("#theme").onclick = () => {
   theme(mode);
   try { localStorage.setItem("devpulse-theme", mode); } catch { /* Optional preference. */ }
 };
-$("#about").onclick = () => $("dialog").showModal();
+$("#about").onclick = () => $("dialog[aria-labelledby=about-title]").showModal();
 
 function viewLink(view, repo = $("#repo").value) {
   return "/?" + new URLSearchParams({ view, days: $("#days").value, repo });
@@ -53,13 +54,12 @@ function change(now, before, lowerIsBetter, days) {
     <small>vs. previous ${days} days</small>`;
 }
 
-function metrics(data) {
-  const cards = [
+function metrics(data, cards = [
     ["commits", "Total commits", "commits", "lime"],
     ["merged", "Merged PRs", "merged", "violet"],
     ["review_minutes", "Median review time", "time", "gold"],
     ["deployments", "Deployments", "rocket", "cyan"],
-  ];
+  ]) {
   return `<div class="metrics">${cards.map(([key, label, glyph, color]) => {
     const value = data.current[key];
     const isTime = key === "review_minutes";
@@ -227,7 +227,8 @@ async function load() {
     $("#range").textContent = dateText(data.start, data.start.slice(0, 4) !== data.end.slice(0, 4)) +
       " – " + dateText(data.end, true) + "  ·  UTC";
     $("#export").href = "/api/overview.csv?" + filters;
-    for (const a of $$("nav a")) {
+    $("#open-git").href = "/?view=git&days=" + data.days;
+    for (const a of $$("nav a[data-view]")) {
       a.href = viewLink(a.dataset.view);
       if (view === a.dataset.view) a.setAttribute("aria-current", "page");
       else a.removeAttribute("aria-current");
@@ -245,4 +246,9 @@ async function load() {
     if (!signal.aborted) content.setAttribute("aria-busy", "false");
   }
 }
-load();
+watchDevelopment();
+if (new URLSearchParams(location.search).get("view") === "git") {
+  startLive({ metrics, escapeHTML, icon });
+} else {
+  load();
+}

@@ -33,7 +33,19 @@
 - [x] Test daily CSV output against the filtered API response and verify that a second server cannot reuse the active port.
 - [x] Pass all 12 automated tests with `python -m unittest discover -v` in the project environment.
 
+### Module 4. Live Git and VS Code
+
+- [x] Receive approval to start Module 4.
+- [x] Read a local repository and report commits, churn, authors, branch activity and file hotspots.
+- [x] Refresh the live dashboard every ten seconds and distinguish sample data from local activity.
+- [x] Configure VS Code tasks, debugging, test discovery, logs and development reloads.
+- [x] Verify live updates, error handling, CSV, desktop and mobile layouts, terminal monitoring and server restarts.
+- [x] Run all 20 tests using the discovery pattern in the VS Code workspace settings.
+- [x] Verify the installed Python debugger recognizes a breakpoint in `RequestHandler.live_report`.
+- [ ] Verify a complete interactive F5 pause and resume. The automated debugger client timed out in the sandbox and automatic review denied running it outside the sandbox.
+- [x] Document usage and save a local Git checkpoint.
+
 ## Approval gates
 
-- Ask before starting each new project module.
+- Stop after Module 4 and ask before starting Module 5 or any subsequent module.
 - Ask first if work requires external services, unfamiliar downloads, sensitive credentials, untrusted code execution, changes outside this project, system installations, administrator access, deleting important files, or publishing code.

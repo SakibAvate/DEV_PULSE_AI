@@ -77,7 +77,7 @@ function grouped(series, weekly) {
     const first = dateText(slice[0].date);
     const label = slice.length > 1 ? first + " – " + dateText(slice.at(-1).date) : first;
     const item = { first, label };
-    for (const key of ["commits", "merged", "successful", "failed"]) {
+    for (const key of ["commits", "merged", "successful", "failed", "additions", "deletions"]) {
       item[key] = slice.reduce((sum, row) => sum + row[key], 0);
     }
     result.unshift(item);
@@ -87,6 +87,7 @@ function grouped(series, weekly) {
 
 const seriesInfo = {
   commits: ["Commits", "lime"], merged: ["Merged PRs", "violet"],
+  additions: ["Added", "lime"], deletions: ["Deleted", "coral"],
   successful: ["Successful", "cyan"], failed: ["Failed", "coral"],
 };
 
@@ -102,7 +103,7 @@ export function plot(el, series, weekly, keys) {
   const rows = grouped(series, weekly);
   const bars = el.id === "delivery";
   const width = Math.max(220, el.clientWidth), height = el.clientHeight;
-  const left = 34, right = width - 21, top = 9, bottom = height - 30;
+  const left = keys.includes("additions") ? 47 : 34, right = width - 21, top = 9, bottom = height - 30;
   const stride = (right - left) / (rows.length - (bars ? 0 : 1));
   const x = i => left + (i + (bars ? .5 : 0)) * stride;
   const max = Math.max(1, ...rows.map(row => bars ? row.successful + row.failed :
@@ -112,7 +113,8 @@ export function plot(el, series, weekly, keys) {
   let svg = "";
   for (let i = 0; i <= count; i++) {
     const level = y(i * step);
-    svg += `<text x="${left - 11}" y="${level + 4}" text-anchor="end">${i * step}</text>
+    const tick = i * step >= 10000 ? number(i * step / 1000) + "k" : i * step;
+    svg += `<text x="${left - 11}" y="${level + 4}" text-anchor="end">${tick}</text>
       <path class="guide" d="M${left} ${level}H${right}"/>`;
   }
   const labels = Math.min(rows.length, Math.max(2, Math.floor((right - left) / 74) + 1));

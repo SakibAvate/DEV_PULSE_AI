@@ -1,6 +1,40 @@
 # DevPulse AI
 
-DevPulse AI is an offline dashboard for Git activity, first-review times, and deployment trends. All names and activity in the sample are fictional. It uses Python 3.12 with SQLite and a modern browser. It requires no third-party packages, external services, credentials, or AI model.
+DevPulse AI has two data sources. [Live Git](http://127.0.0.1:8765/?view=git) reads a local repository. The [sample dashboard](http://127.0.0.1:8765/) uses fictional activity for reviews, deployments, and Git trends. Both use Python 3.12, SQLite and a modern browser. Live Git also requires Git on PATH. No pip packages, external services, credentials or AI model are needed.
+
+## Run, debug and monitor in VS Code on Windows
+
+Open the project folder containing `.vscode` and `.venv`. The tasks call the workspace Python executable directly. The Python and Python Debugger extensions enable test discovery and F5 debugging.
+
+| Goal | Action | Dashboard |
+| --- | --- | --- |
+| Check the running server | Open Live Git. If stopped, choose **Terminal → Run Task → DevPulse: Run dashboard** | [Port 8765](http://127.0.0.1:8765/?view=git) |
+| Debug with breakpoints | In **Run and Debug**, select **DevPulse: Debug live Git** and press **F5** | [Port 8766](http://127.0.0.1:8766/?view=git) |
+| Preview edits on save | Press **Ctrl+Shift+B** for **DevPulse: Run with auto-reload** | [Port 8767](http://127.0.0.1:8767/?view=git) |
+| Monitor Git in the terminal | Choose **Terminal → Run Task → DevPulse: Monitor live activity** and select the server port | One update every 10 seconds |
+| Read another trusted local working tree | Run **DevPulse: Run another local repository** and enter its absolute folder path without quotes | [Port 8768](http://127.0.0.1:8768/?view=git) |
+| Run the test suite | Choose **DevPulse: Run tests** or use the Testing sidebar | Use **DevPulse: Debug tests** for breakpoints |
+
+For a first breakpoint, open [devpulse/server.py](devpulse/server.py) and click the gutter beside `payload = self.server.live.report(days)`. Start the debugger and click **Refresh now** in the port 8766 dashboard. Inspect `days`, press **F10** to step over the report, and expand `payload` in Variables. Use **F5** to continue and **Shift+F5** to stop debugging. Clear the breakpoint when finished because the dashboard polls while open.
+
+The auto-reload task watches Python files directly under `devpulse` and assets in `devpulse/web`. Saving one restarts that development server and reloads its browser page. The server terminal prints HTTP requests and errors. Stop tasks with **Terminal → Terminate Task** or Ctrl+C in their terminals. Each mode has a separate port, so a breakpoint in one server does not pause the others.
+
+PowerShell equivalents for development and monitoring, each in a separate terminal, are below.
+
+```powershell
+.\.venv\Scripts\python.exe -m devpulse.dev watch --port 8767
+.\.venv\Scripts\python.exe -m devpulse.dev monitor --port 8767
+```
+
+## Live Git behavior
+
+The dashboard polls every ten seconds while open. **Refresh now** forces a check. A new commit updates totals, recent commits, file hotspots, contributors and branches. An ordinary file save only updates the code preview when auto-reload is running. A disconnected source is retried and never replaced by synthetic results.
+
+- The default source is this project's working tree. Set `--repo` on the server command to select another trusted local root. Requests cannot select filesystem paths. Git reads committed history locally, without fetching or changing the source. Only the selected repository is served per process.
+- Live ranges include today in UTC, based on commit timestamps. Comparison windows have the same length. Overall counts deduplicate commits across local branches and detached HEAD. Each branch count includes reachable shared ancestors. Contributor totals group by author name. The latest 25 commits and top 20 contributors and files are shown.
+- Churn counts added and deleted text lines. Replacements contribute to both. Renames count as deletion and addition. Binary changes count toward file activity only. Merge commits count once with no extra line changes.
+- The server builds an in-memory SQLite snapshot and refreshes it when branch tips, checkout or UTC day change. It retains no live history on disk. This local version supports up to 10,000 commits within the 180-day comparison horizon and a 30-second timeout per Git command.
+- `GET /api/git?days=30` returns the live report. `GET /api/git.csv?days=30` exports daily totals. Both accept 7, 14, 30 or 90 days. The live view omits PR review and deployment metrics because local Git lacks those records.
 
 ## Start the local server
 
@@ -12,7 +46,7 @@ Open [DevPulse AI](http://127.0.0.1:8765/) if the server is already running. Oth
 
 The server listens only on `127.0.0.1` and creates the sample database if it is missing. Use `--port 8766` for a different port or `--db data/sample.sqlite3` to open a different snapshot. Press Ctrl+C in the server terminal to stop it.
 
-## Explore the dashboard
+## Explore the sample dashboard
 
 - Select a repository and date range. The overview, code reviews, and deployments share those filters in the URL.
 - Toggle the Git activity legend to isolate a series. Weekly totals group days backward from the last day. The first group may be shorter than seven days. Hover, tap, or use the arrow keys on a chart to inspect the exact dates and counts.
@@ -37,7 +71,7 @@ The default database is `data/devpulse.sqlite3`. The generator creates 210 days 
 
 The same end date and seed reproduce the same records with the same generator and Python version. Pull requests can receive several reviews. A deployment represents a production attempt associated with a merged pull request. Review and deployment events after the snapshot cutoff are excluded. The generator simulates workload variation and lighter weekends. Its output is unsuitable for evaluating real people or teams.
 
-## Analytics API
+## Sample analytics API
 
 Each endpoint accepts `days` (7, 14, 30, or 90, default 30) and `repo` (a repository name or `all`, the default). Date windows cover complete UTC calendar days ending on the snapshot date. For example, open [the 14-day core-api report](http://127.0.0.1:8765/api/overview?days=14&repo=core-api).
 

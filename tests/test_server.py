@@ -6,7 +6,9 @@ from http.client import HTTPConnection
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from threading import Thread
+from unittest.mock import patch
 
+from devpulse.live import GitError
 from devpulse.server import create_server
 from devpulse.storage import ROOT
 
@@ -62,10 +64,26 @@ class ServerTests(unittest.TestCase):
         home = self.request("/?days=7&repo=mobile").decode()
         self.assertIn("Engineering overview", home)
         self.assertIn("Synthetic data", home)
-        for asset in ["/app.js", "/app.css", "/pulse.svg", "/charts.js"]:
+        for asset in ["/app.js", "/app.css", "/pulse.svg", "/charts.js", "/live.js", "/live.css"]:
             self.assertGreater(len(self.request(asset)), 100)
         self.request("/../devpulse/seed.py", 404)
         self.request("/.git/config", 404)
+
+    def test_live_endpoints(self):
+        result = json.loads(self.request("/api/git?days=7"))
+        self.assertFalse(result["synthetic"])
+        self.assertEqual(len(result["series"]), 7)
+        self.assertNotIn("review_minutes", result["current"])
+        rows = list(csv.DictReader(io.StringIO(self.request("/api/git.csv?days=7").decode())))
+        self.assertEqual(sum(int(row["commits"]) for row in rows), result["current"]["commits"])
+        self.assertTrue(all(r["synthetic"] == "False" for r in rows))
+        self.request("/api/git?repo=other", 400)
+        self.request("/api/git?path=other", 400)
+        self.request("/api/git?days=0", 400)
+        self.assertFalse(json.loads(self.request("/api/version"))["watch"])
+        with patch.object(self.server.live, "report", side_effect=GitError("Unavailable")):
+            self.request("/api/git", 503)
+            self.assertTrue(json.loads(self.request("/api/overview"))["synthetic"])
 
     def test_csv_matches_filtered_daily_report(self):
         query = "?days=14&repo=web-app"

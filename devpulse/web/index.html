@@ -6,6 +6,7 @@
   <title>Overview · DevPulse AI</title>
   <link rel="icon" href="/pulse.svg">
   <link rel="stylesheet" href="/app.css">
+  <link rel="stylesheet" href="/live.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -33,6 +34,7 @@
     <div class="container bar">
       <a class="brand" href="/" aria-label="DevPulse AI home"><img src="/pulse.svg" alt="" width="34" height="34">DevPulse<span>AI</span></a>
       <nav aria-label="Dashboard">
+        <a id="open-git" href="/?view=git"><svg class="icon"><use href="#i-commits"/></svg>Live Git</a>
         <a data-view="overview" href="/"><svg class="icon"><use href="#i-grid"/></svg>Overview</a>
         <a data-view="reviews" href="/?view=reviews"><svg class="icon"><use href="#i-review"/></svg>Code reviews</a>
         <a data-view="deployments" href="/?view=deployments"><svg class="icon"><use href="#i-rocket"/></svg>Deployments</a>
@@ -47,7 +49,7 @@
     <div class="page-title">
       <div><h1>Engineering overview</h1><p id="range" aria-live="polite">Loading activity…</p></div>
       <div class="filters">
-        <label class="select"><svg class="icon"><use href="#i-repo"/></svg>
+        <label class="select" id="repo-filter"><svg class="icon"><use href="#i-repo"/></svg>
           <select id="repo" aria-label="Repository"><option value="all">All repositories</option></select>
           <svg class="icon"><use href="#i-chevron"/></svg>
         </label>
@@ -64,6 +66,13 @@
     <section id="content" aria-label="Analytics" aria-busy="true"></section>
     <noscript>This dashboard needs JavaScript to display the local analytics.</noscript>
   </main>
+  <dialog id="git-info" aria-labelledby="git-title">
+    <form method="dialog"><button class="square" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></form>
+    <h2 id="git-title">About live Git</h2>
+    <p>This view checks the selected local working tree every 10 seconds while open. It reads committed history across local branches, including today in UTC. Unsaved edits and uncommitted changes are excluded.</p>
+    <p>Each commit counts once overall. Branch counts include shared ancestors. Contributors are grouped by Git author name. Churn counts added and deleted lines. A replacement counts as both. Merge commits and binary files add no lines.</p>
+    <p>Switch to the sample dashboard for synthetic reviews and deployments. Those events are unavailable from local Git history.</p>
+  </dialog>
   <dialog aria-labelledby="about-title">
     <form method="dialog"><button class="square" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></form>
     <h2 id="about-title">About this dashboard</h2>

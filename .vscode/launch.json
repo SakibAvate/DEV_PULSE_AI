@@ -1,0 +1,41 @@
+{
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "DevPulse: Debug live Git",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "module": "devpulse.server",
+      "args": [
+        "--port",
+        "8766",
+        "--repo",
+        "${workspaceFolder}"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "redirectOutput": true,
+      "serverReadyAction": {
+        "pattern": "DevPulse listening at (http://127\\.0\\.0\\.1:[0-9]+)",
+        "uriFormat": "%s/?view=git",
+        "action": "openExternally"
+      }
+    },
+    {
+      "name": "DevPulse: Debug tests",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "module": "unittest",
+      "args": [
+        "discover",
+        "-v"
+      ],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true
+    }
+  ]
+}
