@@ -45,7 +45,18 @@
 - [ ] Verify a complete interactive F5 pause and resume. The automated debugger client timed out in the sandbox and automatic review denied running it outside the sandbox.
 - [x] Document usage and save a local Git checkpoint.
 
+### Module 5. Engineering trends and explainable alerts
+
+- [x] Receive approval for Module 5.
+- [x] Compare completed UTC weeks and expose history coverage.
+- [x] Explain unusually large commits and daily activity using configurable thresholds.
+- [x] Link hotspots and trends to supporting commits and show branch inactivity.
+- [x] Persist repository-specific alerts and review actions across restarts.
+- [x] Verify automatic refresh, short histories, evidence, rule changes, and responsive layout.
+- [x] Pass 29 automated tests including a 60-day temporary Git repository with an inactive branch and a known daily spike.
+- [x] Document defaults, limits, and local storage and save a Git checkpoint.
+
 ## Approval gates
 
-- Stop after Module 4 and ask before starting Module 5 or any subsequent module.
+- Stop after Module 5 and ask before starting Module 6 or any subsequent module.
 - Ask first if work requires external services, unfamiliar downloads, sensitive credentials, untrusted code execution, changes outside this project, system installations, administrator access, deleting important files, or publishing code.

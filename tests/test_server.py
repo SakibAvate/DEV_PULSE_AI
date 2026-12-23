@@ -18,19 +18,20 @@ class ServerTests(unittest.TestCase):
     def setUpClass(cls):
         folder = TemporaryDirectory(dir=ROOT)
         cls.addClassCleanup(folder.cleanup)
-        cls.server = create_server(Path(folder.name) / "sample.db", port=0)
+        cls.server = create_server(Path(folder.name) / "sample.db", port=0,
+                                   history_path=Path(folder.name) / "history.sqlite3")
         cls.addClassCleanup(cls.server.server_close)
         thread = Thread(target=cls.server.serve_forever, args=(0.02,), daemon=True)
         thread.start()
         cls.addClassCleanup(thread.join)
         cls.addClassCleanup(cls.server.shutdown)
 
-    def request(self, path, status=200, method="GET"):
+    def request(self, path, status=200, method="GET", body=None, headers=None):
         host, port = self.server.server_address
         self.assertEqual(host, "127.0.0.1")
         conn = HTTPConnection(host, port, timeout=5)
         try:
-            conn.request(method, path)
+            conn.request(method, path, body, headers or {})
             response = conn.getresponse()
             self.assertEqual(response.status, status)
             return response.read()
@@ -64,7 +65,8 @@ class ServerTests(unittest.TestCase):
         home = self.request("/?days=7&repo=mobile").decode()
         self.assertIn("Engineering overview", home)
         self.assertIn("Synthetic data", home)
-        for asset in ["/app.js", "/app.css", "/pulse.svg", "/charts.js", "/live.js", "/live.css"]:
+        for asset in ["/app.js", "/app.css", "/pulse.svg", "/charts.js", "/live.js", "/live.css",
+                      "/insights.js", "/insights.css"]:
             self.assertGreater(len(self.request(asset)), 100)
         self.request("/../devpulse/seed.py", 404)
         self.request("/.git/config", 404)
@@ -101,3 +103,26 @@ class ServerTests(unittest.TestCase):
         with self.assertRaises(OSError):
             with create_server(self.server.db_path, self.server.server_port):
                 self.fail("A second server bound the same port")
+
+    def test_alert_api_validates_requests_and_persists_actions(self):
+        example = dict(key="commit/test", day="2026-01-01", kind="large_change",
+                       checks=[dict(metric="files", value=18, limit=15)],
+                       evidence=[dict(subject="Example")])
+        self.server.live.history.record([example])
+        report = json.loads(self.request("/api/insights?days=7"))
+        alert = next(a for a in report["alerts"] if a["event_key"] == example["key"])
+        self.assertFalse(alert["active"])
+        endpoint = "/api/alerts"
+        self.assertEqual(json.loads(self.request(endpoint + "?id=" + str(alert["id"]))), example)
+        headers = {"X-DevPulse": "review", "Content-Type": "application/json"}
+        body = json.dumps({"id": alert["id"], "state": "dismissed"})
+        self.request(endpoint, 403, "POST", body)
+        self.request(endpoint, 403, "POST", body, {**headers, "Origin": "http://other.invalid"})
+        self.request(endpoint, 400, "POST", body.replace("dismissed", "delete"), headers)
+        self.request(endpoint, 200, "POST", body, headers)
+        result = json.loads(self.request("/api/insights"))
+        saved = next(a for a in result["alerts"] if a["id"] == alert["id"])
+        self.assertEqual(saved["state"], "dismissed")
+        self.request("/api/alerts?id=-1", 404)
+        self.request("/api/file?days=7&path=../rules.json", 404)
+        self.request("/data/alerts.sqlite3", 404)

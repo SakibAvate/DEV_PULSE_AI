@@ -7,6 +7,8 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from devpulse.live import GitError, LiveGit
+from devpulse.history import AlertHistory
+from devpulse.insights import RuleError
 from devpulse.storage import ROOT
 
 
@@ -83,6 +85,62 @@ class LiveGitTests(unittest.TestCase):
             LiveGit(self.root.parent).report(30)
         with self.assertRaises(ValueError):
             self.source.report(3)
+
+    def test_sync_and_edit_rules_without_restarting(self):
+        config = self.root.parent / "rules.json"
+        rules = json.loads((ROOT / "rules.json").read_text())
+        rules["large_change"].update(enabled=True, additions=2)
+        config.write_text(json.dumps(rules))
+        store = AlertHistory(self.root, self.root.parent / "alerts.db")
+        source = LiveGit(self.root, store, config)
+        self.commit(b"a\nb\n", days=45)
+        self.run_git("branch", "old")
+        self.assertEqual(source.report(7, insights=True)["alerts"], [])
+        self.commit(b"a\nb\nc\nd\ne\n")
+        result = source.report(7, insights=True)
+        self.assertTrue(result["alerts"][0]["active"])
+        self.assertEqual(next(r["age"] for r in result["branches"] if r["name"] == "old"), 45)
+        self.assertEqual([r["additions"] for r in source.file_history(self.file.name, 7)], [3])
+        self.assertEqual(len(source.file_history(self.file.name, 90)), 2)
+        rules["large_change"]["enabled"] = False
+        config.write_text(json.dumps(rules))
+        self.assertFalse(source.report(7, insights=True)["alerts"][0]["active"])
+        config.write_text("invalid")
+        with self.assertRaises(RuleError):
+            source.report(7, insights=True)
+        self.assertEqual(source.report(7)["current"]["commits"], 1)
+
+    def test_real_git_weeks_and_spike_survive_restart(self):
+        config = self.root.parent / "rules.json"
+        config.write_text(json.dumps({
+            "large_change": {"enabled": False, "additions": 1, "deletions": 1, "files": 1},
+            "daily_spike": {"enabled": True, "baseline_days": 28, "minimum_active_days": 4,
+                            "multiplier": 2.5, "minimum_commits": 5, "minimum_churn": 500},
+            "inactive_branch_days": 30,
+        }))
+        db = self.root.parent / "history.sqlite3"
+        live = LiveGit(self.root, AlertHistory(self.root, db), config)
+        self.commit(b"first\n", days=60)
+        self.run_git("branch", "archive")
+        for age in (25, 18, 11, 4):
+            self.commit(f"week {age}\n".encode(), days=age)
+        before = live.report(30, insights=True)
+        self.assertFalse(before["alerts"])
+        self.assertGreaterEqual(len(before["insights"]["weeks"]), 7)
+        archive = next(b for b in before["branches"] if b["name"] == "archive")
+        self.assertGreaterEqual(archive["age"], before["insights"]["rules"]["inactive_branch_days"])
+        self.assertEqual(archive["commits"], 0)
+        self.commit(b"line\n" * 600, days=1)
+        after = live.report(30, insights=True)
+        alert, = after["alerts"]
+        self.assertEqual(alert["kind"], "daily_spike")
+        self.assertEqual(alert["checks"][0]["value"], 601)
+        self.assertEqual(alert["checks"][0]["total"], 8)
+        self.assertEqual(live.history.evidence(alert["id"])["evidence"][0]["oid"], after["recent"][0]["oid"])
+        live.history.review(alert["id"], "dismissed")
+        restored = LiveGit(self.root, AlertHistory(self.root, db), config)
+        saved, = restored.report(30, insights=True)["alerts"]
+        self.assertEqual(saved["state"], "dismissed")
 
     def test_vscode_paths_and_tasks(self):
         settings = ROOT / ".vscode"

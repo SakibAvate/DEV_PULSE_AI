@@ -1,4 +1,5 @@
 import { dateText, number, plot } from "./charts.js";
+import { insightView } from "./insights.js";
 
 const $ = selector => document.querySelector(selector);
 
@@ -20,11 +21,11 @@ export async function watchDevelopment() {
   await check();
 }
 
-export function startLive({ metrics, escapeHTML: safe, icon }) {
+export function startLive({ metrics, escapeHTML: safe, icon, insights }) {
   document.body.classList.add("live");
-  document.title = "Live Git · DevPulse AI";
-  $("h1").textContent = "Live Git activity";
-  $("#open-git").setAttribute("aria-current", "page");
+  document.title = (insights ? "Insights" : "Live Git") + " · DevPulse AI";
+  $("h1").textContent = insights ? "Engineering insights" : "Live Git activity";
+  $(insights ? "#open-insights" : "#open-git").setAttribute("aria-current", "page");
   $("nav a[data-view=overview]").innerHTML = icon("database") + "Sample dashboard";
   $("#about").innerHTML = icon("repo") + "Local Git";
   $("#about").title = "About live Git metrics";
@@ -38,6 +39,7 @@ export function startLive({ metrics, escapeHTML: safe, icon }) {
   const refresh = $("#refresh"), status = $("#sync-time");
   const formatChange = row => `<span class="good">+${number(row.additions)}</span> <span class="bad">−${number(row.deletions)}</span>`;
   let controller, timer, lastKey, observer, churn = false, synced;
+  const panel = insightView({safe, icon, sync});
 
   const cards = [
     ["commits", "Commits", "commits", "lime"],
@@ -51,9 +53,9 @@ export function startLive({ metrics, escapeHTML: safe, icon }) {
     return `<article class="card ranking"><div class="heading"><h2>${title}</h2>
       <span class="muted">Commits</span></div><div class="rank-list">${rows.map(r =>
       `<div class="rank-item">
-        <div><strong>${safe(r[key])}</strong><b>${number(r.commits)}</b></div>
+        <div>${key === "path" ? panel.fileButton(r.path) : `<strong>${safe(r[key])}</strong>`}<b>${number(r.commits)}</b></div>
         <meter aria-label="Commits" max="${peak}" value="${r.commits}"></meter>
-        <div>${key === "name" ? `<code>${r.tip}</code><span>${r.latest ? dateText(r.latest) : "No activity"}</span>` :
+        <div>${key === "name" ? `<code>${r.tip}</code><span>${dateText(r.tip_date,true)}</span>` :
           `<span>${formatChange(r)}</span>`}</div>
       </div>`).join("") || '<p class="empty">No activity in this period.</p>'}</div></article>`;
   }
@@ -81,6 +83,7 @@ export function startLive({ metrics, escapeHTML: safe, icon }) {
         <div class="git-side">${ranking("Contributors", data.authors, "author")}
           ${ranking("Local branches", data.branches, "name")}</div>
       </div>`;
+    panel.bindFiles(data.days);
     const chart = $("#activity");
     const draw = () => {
       $("#count-mode").setAttribute("aria-pressed", !churn);
@@ -103,12 +106,17 @@ export function startLive({ metrics, escapeHTML: safe, icon }) {
     const { signal } = controller;
     refresh.disabled = true;
     try {
-      const response = await fetch("/api/git?days=" + days.value, { signal });
+      const response = await fetch((insights ? "/api/insights" : "/api/git") + "?days=" + days.value, { signal });
       const data = await response.json();
       if (signal.aborted) return;
       if (!response.ok) throw new Error(data.error);
-      const key = [data.generation, data.days, data.end, data.repo, data.branch, data.branches.map(r => r.tip)].join("/");
-      if (key !== lastKey) render(data);
+      $("#rules")?.removeAttribute("disabled");
+      const key = JSON.stringify([data.generation, data.days, data.end, data.repo, data.branch,
+        data.branches, data.alerts, data.insights?.rules, data.insights_error]);
+      if (key !== lastKey) {
+        if (insights) panel.render(data);
+        else render(data);
+      }
       lastKey = key;
       $("#source").textContent = data.repo + "  /  " + data.branch;
       $("#range").textContent = dateText(data.start, true) + " – " + dateText(data.end, true) + "  ·  UTC";
@@ -119,10 +127,11 @@ export function startLive({ metrics, escapeHTML: safe, icon }) {
     } catch (error) {
       if (signal.aborted) return;
       $(".sync").classList.add("offline");
-      $("#source").textContent = "Disconnected";
+      $("#source").textContent = insights ? "Insights unavailable" : "Disconnected";
       status.textContent = (synced ? "Last sync " + synced + " · " : "") + "Retrying in 10s";
       $("#range").textContent = "Live data unavailable";
       $("#export").removeAttribute("href");
+      $("#rules")?.setAttribute("disabled", "");
       observer?.disconnect();
       lastKey = null;
       content.innerHTML = `<article class="card" role="alert">${safe(error.message)}</article>`;
@@ -139,12 +148,14 @@ export function startLive({ metrics, escapeHTML: safe, icon }) {
     const value = new URLSearchParams(location.search).get("days");
     days.value = ["7","14","30","90"].includes(value) ? value : "30";
     $("nav a[data-view=overview]").href = "/?days=" + days.value;
+    $("#open-git").href = "/?view=git&days=" + days.value;
+    $("#open-insights").href = "/?view=insights&days=" + days.value;
     $("#export").removeAttribute("href");
     content.setAttribute("aria-busy", "true");
     sync();
   }
   days.onchange = () => {
-    history.pushState(null, "", "/?view=git&days=" + days.value);
+    history.pushState(null, "", "/?view=" + (insights ? "insights" : "git") + "&days=" + days.value);
     resetWindow();
   };
   window.onpopstate = resetWindow;

@@ -15,7 +15,7 @@ Open the project folder containing `.vscode` and `.venv`. The tasks call the wor
 | Read another trusted local working tree | Run **DevPulse: Run another local repository** and enter its absolute folder path without quotes | [Port 8768](http://127.0.0.1:8768/?view=git) |
 | Run the test suite | Choose **DevPulse: Run tests** or use the Testing sidebar | Use **DevPulse: Debug tests** for breakpoints |
 
-For a first breakpoint, open [devpulse/server.py](devpulse/server.py) and click the gutter beside `payload = self.server.live.report(days)`. Start the debugger and click **Refresh now** in the port 8766 dashboard. Inspect `days`, press **F10** to step over the report, and expand `payload` in Variables. Use **F5** to continue and **Shift+F5** to stop debugging. Clear the breakpoint when finished because the dashboard polls while open.
+For a first breakpoint, open [devpulse/server.py](devpulse/server.py) and click the gutter beside the call to `self.server.live.report`. Start the debugger and click **Refresh now** in the port 8766 dashboard. Inspect `days`, press **F10** to step over the report, and expand `payload` in Variables. Use **F5** to continue and **Shift+F5** to stop debugging. Clear the breakpoint when finished because the dashboard polls while open.
 
 The auto-reload task watches Python files directly under `devpulse` and assets in `devpulse/web`. Saving one restarts that development server and reloads its browser page. The server terminal prints HTTP requests and errors. Stop tasks with **Terminal → Terminate Task** or Ctrl+C in their terminals. Each mode has a separate port, so a breakpoint in one server does not pause the others.
 
@@ -33,8 +33,27 @@ The dashboard polls every ten seconds while open. **Refresh now** forces a check
 - The default source is this project's working tree. Set `--repo` on the server command to select another trusted local root. Requests cannot select filesystem paths. Git reads committed history locally, without fetching or changing the source. Only the selected repository is served per process.
 - Live ranges include today in UTC, based on commit timestamps. Comparison windows have the same length. Overall counts deduplicate commits across local branches and detached HEAD. Each branch count includes reachable shared ancestors. Contributor totals group by author name. The latest 25 commits and top 20 contributors and files are shown.
 - Churn counts added and deleted text lines. Replacements contribute to both. Renames count as deletion and addition. Binary changes count toward file activity only. Merge commits count once with no extra line changes.
-- The server builds an in-memory SQLite snapshot and refreshes it when branch tips, checkout or UTC day change. It retains no live history on disk. This local version supports up to 10,000 commits within the 180-day comparison horizon and a 30-second timeout per Git command.
+- The server builds an in-memory SQLite snapshot and refreshes it when branch tips, checkout or UTC day change. Alert evidence is stored separately on disk. This local version supports up to 10,000 commits within the 180-day comparison horizon and a 30-second timeout per Git command.
 - `GET /api/git?days=30` returns the live report. `GET /api/git.csv?days=30` exports daily totals. Both accept 7, 14, 30 or 90 days. The live view omits PR review and deployment metrics because local Git lacks those records.
+
+## Engineering trends and alerts
+
+Open [Insights](http://127.0.0.1:8765/?view=insights). The date selector controls the open feed, file hotspots, branch counts and daily Git CSV. Switch to **History** to see every recorded alert for this repository, including acknowledged, dismissed and expired findings. **View evidence** shows the rule calculation, commit IDs, subjects, authors and change totals. A daily spike also includes its baseline by day.
+
+The **Rules** button shows the active configuration. Edit [rules.json](rules.json) in the DevPulse project and save. The next live request picks up the change, even without a new commit. Use **Refresh now** for an immediate check. If a rule is invalid, Insights displays an error until you fix the file. The basic Live Git metrics remain available.
+
+| Setting | Initial behavior |
+| --- | --- |
+| `large_change` | One alert per commit exceeding 500 additions, 300 deletions or 15 files. All exceeded limits appear together. Equality passes. |
+| `daily_spike` | A completed day must exceed 2.5 times its preceding 28-day average and reach at least 5 commits or 500 lines of churn for the corresponding metric. Each metric is evaluated separately. |
+| `minimum_active_days` | At least 4 of those 28 days must contain commits. Days without commits count as zero after the start of known Git history. |
+| `inactive_branch_days` | Mark a branch inactive when its tip commit is at least 30 UTC calendar days old. This label is independent of the selected range. |
+
+Set either alert rule's `enabled` field to `false` to disable it. Counts must be positive integers. The baseline accepts 7–90 days and the multiplier must be above 1 and at most 1000.
+
+**Weekly trends** compares the last two completed Monday–Sunday weeks in UTC and shows up to eight complete weeks. Select a row to see its commits. With limited history, the dashboard shows the available coverage and waits for enough data. Select any hotspot path for commit evidence with line counts specific to that file. Hotspots are ranked by commit count, then by churn.
+
+**Storage and refresh.** Open Live Git and Insights pages poll every ten seconds. Live API requests evaluate a rolling 90-day period on changes to the Git snapshot or rules. No monitoring runs with all clients closed. Alert state is keyed by working tree path and commit ID or spike date in the Git-ignored `data/alerts.sqlite3`. This file stores the latest matching calculation and commit metadata, including author names and subjects. It stores no file contents. Repeated scans preserve the first detection time and review state. **Reopen** restores an alert to the open feed when it still matches the active rules and selected dates. Renaming the working tree starts a separate history.
 
 ## Start the local server
 

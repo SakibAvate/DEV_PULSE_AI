@@ -228,6 +228,7 @@ async function load() {
       " – " + dateText(data.end, true) + "  ·  UTC";
     $("#export").href = "/api/overview.csv?" + filters;
     $("#open-git").href = "/?view=git&days=" + data.days;
+    $("#open-insights").href = "/?view=insights&days=" + data.days;
     for (const a of $$("nav a[data-view]")) {
       a.href = viewLink(a.dataset.view);
       if (view === a.dataset.view) a.setAttribute("aria-current", "page");
@@ -247,8 +248,9 @@ async function load() {
   }
 }
 watchDevelopment();
-if (new URLSearchParams(location.search).get("view") === "git") {
-  startLive({ metrics, escapeHTML, icon });
+const mode = new URLSearchParams(location.search).get("view");
+if (mode === "git" || mode === "insights") {
+  startLive({ metrics, escapeHTML, icon, insights: mode === "insights" });
 } else {
   load();
 }

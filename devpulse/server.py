@@ -13,6 +13,8 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from .analytics import report
+from .history import AlertHistory
+from .insights import RULES, RuleError
 from .live import GitError, LiveGit
 from .seed import initialize
 from .storage import DEFAULT_DB, ROOT, metadata, open_readonly
@@ -26,6 +28,8 @@ ASSETS = {
     "/charts.js": ("charts.js", "text/javascript; charset=utf-8"),
     "/live.js": ("live.js", "text/javascript; charset=utf-8"),
     "/live.css": ("live.css", "text/css; charset=utf-8"),
+    "/insights.js": ("insights.js", "text/javascript; charset=utf-8"),
+    "/insights.css": ("insights.css", "text/css; charset=utf-8"),
     "/pulse.svg": ("pulse.svg", "image/svg+xml"),
 }
 
@@ -64,11 +68,16 @@ class LocalServer(ThreadingHTTPServer):
 
 
 class RequestHandler(BaseHTTPRequestHandler):
+    def local_request(self):
+        host = self.headers.get("Host")
+        return host in (f"127.0.0.1:{self.server.server_port}", f"localhost:{self.server.server_port}") and (
+            self.headers.get("Origin") in (None, "http://" + host))
+
     def live_report(self, url):
         if "repo" in parse_qs(url.query, keep_blank_values=True):
             raise ValueError("Select the local working tree with --repo at startup.")
         days, _ = parse_filters(url.query)
-        payload = self.server.live.report(days)
+        payload = self.server.live.report(days, insights=url.path == "/api/insights")
         if url.path.endswith(".csv"):
             self.respond(200, csv_report(payload), "text/csv; charset=utf-8",
                          f"devpulse-git-{payload['end']}-{days}d.csv")
@@ -95,15 +104,49 @@ class RequestHandler(BaseHTTPRequestHandler):
     def do_HEAD(self):
         self.do_GET()
 
+    def do_POST(self):
+        if self.path != "/api/alerts":
+            self.send_error(501)
+            return
+        if not self.local_request() or self.headers.get("X-DevPulse") != "review":
+            self.json(403, {"error": "Review alerts from the local dashboard."})
+            return
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            if self.headers.get_content_type() != "application/json" or not 1 <= length <= 512:
+                raise ValueError("Expected a small JSON review request.")
+            data = json.loads(self.rfile.read(length))
+            if not isinstance(data, dict) or set(data) != {"id", "state"} or type(data["id"]) is not int:
+                raise ValueError("Provide an alert id and state.")
+            self.server.live.history.review(data["id"], data["state"])
+            self.json(200, data)
+        except LookupError as error:
+            self.json(404, {"error": str(error)})
+        except (ValueError, OverflowError):
+            self.json(400, {"error": "Invalid alert review."})
+        except (sqlite3.Error, OSError):
+            self.json(503, {"error": "Could not save the review. Try again."})
+
     def do_GET(self):
         try:
-            if self.headers.get("Host") not in (f"127.0.0.1:{self.server.server_port}",
-                                                f"localhost:{self.server.server_port}"):
+            if not self.local_request():
                 self.json(403, {"error": "Use the local dashboard address."})
                 return
             url = urlsplit(self.path)
-            if url.path in ("/api/git", "/api/git.csv"):
+            if url.path in ("/api/git", "/api/git.csv", "/api/insights"):
                 self.live_report(url)
+                return
+            if url.path == "/api/alerts":
+                query = parse_qs(url.query, strict_parsing=True, max_num_fields=1)
+                if set(query) != {"id"}:
+                    raise ValueError("Expected an alert id.")
+                self.json(200, self.server.live.history.evidence(int(query["id"][0])))
+                return
+            if url.path == "/api/file":
+                query = parse_qs(url.query, strict_parsing=True, max_num_fields=2)
+                if set(query) != {"path", "days"}:
+                    raise ValueError("Expected a file and time period.")
+                self.json(200, self.server.live.file_history(query["path"][0], int(query["days"][0])))
                 return
             if url.path == "/api/version":
                 self.json(200, {"watch": self.server.watch, "version": self.server.version})
@@ -124,12 +167,14 @@ class RequestHandler(BaseHTTPRequestHandler):
                 self.respond(200, csv_report(payload), "text/csv; charset=utf-8", filename)
             else:
                 self.json(200, payload)
-        except GitError as error:
+        except (GitError, RuleError) as error:
             self.json(503, {"error": str(error)})
-        except ValueError as error:
+        except LookupError as error:
+            self.json(404, {"error": str(error)})
+        except (ValueError, OverflowError) as error:
             self.json(400, {"error": str(error)})
         except sqlite3.Error:
-            self.json(500, {"error": "Unable to read the sample database."})
+            self.json(500, {"error": "Unable to read the local database."})
         except ConnectionError:
             # A filter change can cancel the previous request.
             return
@@ -137,14 +182,17 @@ class RequestHandler(BaseHTTPRequestHandler):
             self.json(500, {"error": "Unable to load dashboard files."})
 
 
-def create_server(path=DEFAULT_DB, port=8765, repo=ROOT, watch=False):
+def create_server(path=DEFAULT_DB, port=8765, repo=ROOT, watch=False, *,
+                  history_path=ROOT / "data" / "alerts.sqlite3", rules_path=RULES):
+    if path.resolve() == history_path.resolve():
+        raise ValueError("Select separate files for sample data and alert history.")
     if not path.exists():
         initialize(path)
     with closing(open_readonly(path)) as db:
         metadata(db)
     server = LocalServer(("127.0.0.1", port), RequestHandler)
     server.db_path = path
-    server.live = LiveGit(repo)
+    server.live = LiveGit(repo, AlertHistory(repo, history_path), rules_path)
     server.watch = watch
     server.version = str(time.time_ns())
     return server

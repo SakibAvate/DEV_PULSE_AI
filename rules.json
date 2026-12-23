@@ -1,0 +1,17 @@
+{
+  "large_change": {
+    "enabled": true,
+    "additions": 500,
+    "deletions": 300,
+    "files": 15
+  },
+  "daily_spike": {
+    "enabled": true,
+    "baseline_days": 28,
+    "minimum_active_days": 4,
+    "multiplier": 2.5,
+    "minimum_commits": 5,
+    "minimum_churn": 500
+  },
+  "inactive_branch_days": 30
+}

@@ -9,6 +9,7 @@ from datetime import UTC, datetime, timedelta
 from pathlib import Path
 
 from .analytics import WINDOWS
+from .insights import RULES, RuleError, analyse, read_rules
 
 LIMIT = 10000
 
@@ -42,12 +43,19 @@ def references(root):
     if not (root / ".git").exists():
         raise GitError("Choose a local Git working tree root with --repo.")
     branch = git(root, "symbolic-ref", "--quiet", "--short", "HEAD", optional=True).strip()
-    refs = git(root, "for-each-ref", "--format=%(refname:strip=2) %(objectname)", "refs/heads/")
-    tips = dict(line.split(" ", 1) for line in refs.splitlines())
+    refs = git(root, "for-each-ref", "--format=%(refname:strip=2) %(objectname) %(committerdate:unix)",
+               "refs/heads/")
+    tips, dates = {}, {}
+    for line in refs.splitlines():
+        name, oid, timestamp = line.split(" ")
+        tips[name] = oid
+        dates[name] = datetime.fromtimestamp(int(timestamp), UTC).date()
     if not branch:
         branch = "HEAD (detached)"
         tips[branch] = git(root, "rev-parse", "--verify", "HEAD").strip()
-    return branch, tips
+        stamp = git(root, "show", "-s", "--format=%ct", tips[branch]).strip()
+        dates[branch] = datetime.fromtimestamp(int(stamp), UTC).date()
+    return branch, tips, dates
 
 
 def collect(db, root, tips, first_day):
@@ -144,18 +152,43 @@ def summarize(db, root, branch, tips, parents, today, days):
 class LiveGit:
     """One in-memory snapshot per server. Refresh on ref changes or UTC rollover."""
 
-    def __init__(self, root: Path):
+    def __init__(self, root: Path, history=None, rules_path=RULES):
         self.root = root.resolve()
         self.lock = threading.Lock()
         self.revision = None
         self.reports = {}
         self.generation = 0
+        self.history = history
+        self.rules_path = rules_path
+        self.rules = None
+        self.analysis = None
+        self.active = set()
+        self.files = {}
 
-    def report(self, days):
+    def _evaluate(self, today):
+        rules = read_rules(self.rules_path)
+        if self.analysis is None or self.rules != rules:
+            analysis, findings = analyse(self.events, today, rules, self.first_seen)
+            if self.history:
+                self.history.record(findings)
+            self.analysis = analysis
+            self.rules = rules
+            self.active = {f["key"] for f in findings}
+
+    def file_history(self, path, days):
+        if days not in WINDOWS:
+            raise ValueError("Invalid file history period.")
+        with self.lock:
+            if path not in self.files:
+                raise LookupError("File unavailable. Refresh the Git report.")
+            start = self.reports[days]["start"]
+            return [r for r in self.files[path] if r["stamp"] >= start]
+
+    def report(self, days, *, insights=False):
         if days not in WINDOWS:
             raise ValueError("Choose a period of 7, 14, 30, or 90 days.")
         with self.lock:
-            branch, tips = references(self.root)
+            branch, tips, dates = references(self.root)
             today = datetime.now(UTC).date()
             key = today, branch, tips
             if self.revision != key:
@@ -165,8 +198,39 @@ class LiveGit:
                     parents = collect(db, self.root, tips, first)
                     reports = {n: summarize(db, self.root, branch, tips, parents, today, n)
                                for n in WINDOWS}
+                    events = [dict(e) for e in db.execute(
+                        "SELECT * FROM events WHERE stamp < ? ORDER BY stamp DESC, rowid",
+                        ((today + timedelta(days=1)).isoformat(),))]
+                    # Keep drill-downs for exactly the paths shown across supported ranges.
+                    files = {h["path"]: [] for r in reports.values() for h in r["hotspots"]}
+                    for item in db.execute("""
+                            SELECT path, oid, stamp, author, subject, c.additions, c.deletions
+                            FROM changes c JOIN events USING(oid) ORDER BY stamp DESC"""):
+                        if item["path"] in files and item["stamp"][:10] <= today.isoformat():
+                            files[item["path"]].append(dict(item))
+                self.files = files
+                self.events = events
+                # An ancestor outside the scan window establishes earlier history.
+                older = any(parent not in parents for group in parents.values() for parent in group)
+                self.first_seen = first if older else min(dates.values(), default=today)
+                for summary in reports.values():
+                    for row in summary["branches"]:
+                        row["tip_date"] = dates[row["name"]].isoformat()
+                        row["age"] = max(0, (today - dates[row["name"]]).days)
                 self.reports = reports
+                self.analysis = None
                 self.revision = key
                 self.generation += 1
-            return {**self.reports[days], "generation": self.generation,
-                    "synced": datetime.now(UTC).isoformat(timespec="seconds")}
+            result = {**self.reports[days], "generation": self.generation,
+                      "synced": datetime.now(UTC).isoformat(timespec="seconds")}
+            try:
+                self._evaluate(today)
+            except (RuleError, OSError, sqlite3.Error) as error:
+                if insights:
+                    raise
+                result["insights_error"] = str(error) if isinstance(error, RuleError) else "Alert history unavailable."
+            else:
+                if insights:
+                    result["insights"] = self.analysis
+                    result["alerts"] = self.history.list(self.active) if self.history else []
+            return result

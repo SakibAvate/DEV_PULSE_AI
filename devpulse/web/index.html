@@ -7,6 +7,7 @@
   <link rel="icon" href="/pulse.svg">
   <link rel="stylesheet" href="/app.css">
   <link rel="stylesheet" href="/live.css">
+  <link rel="stylesheet" href="/insights.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -35,6 +36,7 @@
       <a class="brand" href="/" aria-label="DevPulse AI home"><img src="/pulse.svg" alt="" width="34" height="34">DevPulse<span>AI</span></a>
       <nav aria-label="Dashboard">
         <a id="open-git" href="/?view=git"><svg class="icon"><use href="#i-commits"/></svg>Live Git</a>
+        <a id="open-insights" href="/?view=insights"><svg class="icon"><use href="#i-review"/></svg>Insights</a>
         <a data-view="overview" href="/"><svg class="icon"><use href="#i-grid"/></svg>Overview</a>
         <a data-view="reviews" href="/?view=reviews"><svg class="icon"><use href="#i-review"/></svg>Code reviews</a>
         <a data-view="deployments" href="/?view=deployments"><svg class="icon"><use href="#i-rocket"/></svg>Deployments</a>
@@ -66,6 +68,10 @@
     <section id="content" aria-label="Analytics" aria-busy="true"></section>
     <noscript>This dashboard needs JavaScript to display the local analytics.</noscript>
   </main>
+  <dialog id="evidence" aria-labelledby="evidence-title">
+    <form method="dialog"><button class="square" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></form>
+    <h2 id="evidence-title"></h2><div id="evidence-body"></div>
+  </dialog>
   <dialog id="git-info" aria-labelledby="git-title">
     <form method="dialog"><button class="square" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></form>
     <h2 id="git-title">About live Git</h2>
