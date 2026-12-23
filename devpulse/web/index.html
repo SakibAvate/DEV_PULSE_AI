@@ -1,0 +1,77 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>Overview · DevPulse AI</title>
+  <link rel="icon" href="/pulse.svg">
+  <link rel="stylesheet" href="/app.css">
+  <script type="module" src="/app.js"></script>
+</head>
+<body>
+  <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-review" viewBox="0 0 24 24"><path d="M8 20l-5 2V5a2 2 0 012-2h14a2 2 0 012 2v12a2 2 0 01-2 2H8zM8 11l3 3 5-6"/></symbol>
+    <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M7 13C9 6 15 2 22 2c0 7-4 13-11 15zM7 13l-5-1 4-5 5 .1M11 17l1 5 5-4v-5M7 17c0 3-1 4-5 5 1-4 2-5 5-5z"/><circle cx="15.5" cy="8.5" r="1.7"/></symbol>
+    <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.5"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11L19 19M5 19l1.5-1.5m11-11L19 5"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M21 13A9 9 0 1111 3a8 8 0 0010 10z"/></symbol>
+    <symbol id="i-repo" viewBox="0 0 24 24"><path d="M5 19V5a2 2 0 012-2h12v14H7a2 2 0 000 4h4m8-4v4h-2M9 7h6"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="16" rx="2"/><path d="M7 3v4m10-4v4M3 10h18"/></symbol>
+    <symbol id="i-chevron" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v4a2 2 0 002 2h12a2 2 0 002-2v-4"/></symbol>
+    <symbol id="i-commits" viewBox="0 0 24 24"><circle cx="12" cy="12" r="5.5"/><path d="M2 12h4.5m11 0H22"/></symbol>
+    <symbol id="i-merged" viewBox="0 0 24 24"><circle cx="6" cy="5" r="2.5"/><circle cx="6" cy="19" r="2.5"/><circle cx="18" cy="15" r="2.5"/><path d="M6 7.5v9M6 8c1.5 4 4 7 9.5 7"/></symbol>
+    <symbol id="i-time" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+    <symbol id="i-up" viewBox="0 0 24 24"><path d="M5 17L17 5M6 5h11v11"/></symbol>
+    <symbol id="i-down" viewBox="0 0 24 24"><path d="M5 6l12 12M6 18h11V7"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M16 16l5 5"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></symbol>
+  </svg>
+  <header>
+    <div class="container bar">
+      <a class="brand" href="/" aria-label="DevPulse AI home"><img src="/pulse.svg" alt="" width="34" height="34">DevPulse<span>AI</span></a>
+      <nav aria-label="Dashboard">
+        <a data-view="overview" href="/"><svg class="icon"><use href="#i-grid"/></svg>Overview</a>
+        <a data-view="reviews" href="/?view=reviews"><svg class="icon"><use href="#i-review"/></svg>Code reviews</a>
+        <a data-view="deployments" href="/?view=deployments"><svg class="icon"><use href="#i-rocket"/></svg>Deployments</a>
+      </nav>
+      <div class="utilities">
+        <button id="about" title="About the sample and metrics"><svg class="icon"><use href="#i-database"/></svg>Synthetic data</button>
+        <button id="theme" class="square" aria-label="Switch to light mode"><svg class="icon"><use href="#i-sun"/></svg></button>
+      </div>
+    </div>
+  </header>
+  <main class="container">
+    <div class="page-title">
+      <div><h1>Engineering overview</h1><p id="range" aria-live="polite">Loading activity…</p></div>
+      <div class="filters">
+        <label class="select"><svg class="icon"><use href="#i-repo"/></svg>
+          <select id="repo" aria-label="Repository"><option value="all">All repositories</option></select>
+          <svg class="icon"><use href="#i-chevron"/></svg>
+        </label>
+        <label class="select"><svg class="icon"><use href="#i-calendar"/></svg>
+          <select id="days" aria-label="Date range">
+            <option value="7">Last 7 days</option><option value="14">Last 14 days</option>
+            <option value="30" selected>Last 30 days</option><option value="90">Last 90 days</option>
+          </select>
+          <svg class="icon"><use href="#i-chevron"/></svg>
+        </label>
+        <a class="primary" id="export" aria-label="Export daily totals as CSV" title="Daily totals for the selected repository and dates"><svg class="icon"><use href="#i-download"/></svg><span>Export CSV</span></a>
+      </div>
+    </div>
+    <section id="content" aria-label="Analytics" aria-busy="true"></section>
+    <noscript>This dashboard needs JavaScript to display the local analytics.</noscript>
+  </main>
+  <dialog aria-labelledby="about-title">
+    <form method="dialog"><button class="square" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></form>
+    <h2 id="about-title">About this dashboard</h2>
+    <p>All activity is synthetic. The database contains 210 days of simulated work across five repositories. No live Git account is connected.</p>
+    <p>Dates are in UTC and end on the last day in this snapshot. Percentage changes compare the selected range with the preceding range of equal length.</p>
+    <h3>How to read the metrics</h3>
+    <p>Commits and merged pull requests count on the day they happen. Median review time measures the wait from opening to first review, grouped by review date. Unreviewed requests are excluded.</p>
+    <p>Deployments include successful and failed production attempts. CSV exports contain the daily totals for the active filters.</p>
+  </dialog>
+</body>
+</html>

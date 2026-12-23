@@ -25,9 +25,13 @@
 
 ### Module 3. Dashboard
 
-- [ ] Receive approval to start this module.
-- [ ] Show filterable charts and summaries, including clear identification of synthetic data.
-- [ ] Exercise the interface, check the layout, and document how to run and verify the release.
+- [x] Receive approval to start this module.
+- [x] Show filterable charts and summaries, including clear identification of synthetic data.
+- [x] Exercise the interface, check the layout, and document how to run and verify the release.
+- [x] Verify date and repository filters, chart series and intervals, keyboard inspection, theme switching, search, status filtering, and pagination in the browser.
+- [x] Inspect desktop, tablet, and phone layouts. Stack records for narrow screens.
+- [x] Test daily CSV output against the filtered API response and verify that a second server cannot reuse the active port.
+- [x] Pass all 12 automated tests with `python -m unittest discover -v` in the project environment.
 
 ## Approval gates
 

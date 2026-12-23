@@ -1,3 +1,5 @@
+import csv
+import io
 import json
 import unittest
 from http.client import HTTPConnection
@@ -55,3 +57,29 @@ class ServerTests(unittest.TestCase):
         self.request("/data/devpulse.sqlite3", 404)
         self.request("/api/overview", 501, "POST")
         self.assertEqual(self.request("/api/overview", method="HEAD"), b"")
+
+    def test_dashboard_assets(self):
+        home = self.request("/?days=7&repo=mobile").decode()
+        self.assertIn("Engineering overview", home)
+        self.assertIn("Synthetic data", home)
+        for asset in ["/app.js", "/app.css", "/pulse.svg", "/charts.js"]:
+            self.assertGreater(len(self.request(asset)), 100)
+        self.request("/../devpulse/seed.py", 404)
+        self.request("/.git/config", 404)
+
+    def test_csv_matches_filtered_daily_report(self):
+        query = "?days=14&repo=web-app"
+        data = json.loads(self.request("/api/overview" + query))
+        csv_data = self.request("/api/overview.csv" + query).decode()
+        rows = list(csv.DictReader(io.StringIO(csv_data)))
+        self.assertEqual(len(rows), 14)
+        for row, expected in zip(rows, data["series"], strict=True):
+            self.assertEqual(row.pop("repo"), "web-app")
+            self.assertEqual(row.pop("synthetic"), "True")
+            self.assertEqual(row, {k: "" if v is None else str(v) for k, v in expected.items()})
+        self.request("/api/overview.csv?repo=unknown", 400)
+
+    def test_port_is_exclusive(self):
+        with self.assertRaises(OSError):
+            with create_server(self.server.db_path, self.server.server_port):
+                self.fail("A second server bound the same port")

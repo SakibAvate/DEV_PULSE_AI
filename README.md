@@ -1,8 +1,10 @@
 # DevPulse AI
 
-DevPulse AI is a local developer analytics project. All names and activity in the sample are fictional. It uses Python 3.12 with SQLite and requires no third-party packages, external services, credentials, or AI model.
+DevPulse AI is an offline dashboard for Git activity, first-review times, and deployment trends. All names and activity in the sample are fictional. It uses Python 3.12 with SQLite and a modern browser. It requires no third-party packages, external services, credentials, or AI model.
 
 ## Start the local server
+
+Open [DevPulse AI](http://127.0.0.1:8765/) if the server is already running. Otherwise, run the following in PowerShell from the project directory, then open the same link. This workspace already has a virtual environment. To recreate it on another machine with Python 3.12, run `python -m venv --without-pip .venv` first.
 
 ```powershell
 .\.venv\Scripts\python.exe -m devpulse.server
@@ -10,9 +12,17 @@ DevPulse AI is a local developer analytics project. All names and activity in th
 
 The server listens only on `127.0.0.1` and creates the sample database if it is missing. Use `--port 8766` for a different port or `--db data/sample.sqlite3` to open a different snapshot. Press Ctrl+C in the server terminal to stop it.
 
+## Explore the dashboard
+
+- Select a repository and date range. The overview, code reviews, and deployments share those filters in the URL.
+- Toggle the Git activity legend to isolate a series. Weekly totals group days backward from the last day. The first group may be shorter than seven days. Hover, tap, or use the arrow keys on a chart to inspect the exact dates and counts.
+- Open **Code reviews** or **Deployments** to search records, filter by status, and page through results. The review table shows the PR status at the end of the snapshot.
+- **Export CSV** always downloads daily overview totals for the chosen repository and dates. Table search and status filters affect only the displayed records.
+- Select **Synthetic data** to see the metric definitions. The theme button switches between dark and light modes.
+
 ## Synthetic data
 
-Run commands in PowerShell from the project directory. This workspace already has a virtual environment. To recreate it on another machine with Python 3.12, run `python -m venv --without-pip .venv`.
+To initialize the data separately and run the tests, use the following commands.
 
 ```powershell
 .\.venv\Scripts\python.exe -m devpulse.seed
@@ -34,6 +44,7 @@ Each endpoint accepts `days` (7, 14, 30, or 90, default 30) and `repo` (a reposi
 | Endpoint | Result |
 | --- | --- |
 | `GET /api/overview` | Current and previous totals, daily series, review duration bands, and per-repository metrics |
+| `GET /api/overview.csv` | CSV download with one record per UTC day, including days without activity |
 | `GET /api/reviews` | Pull requests first reviewed during the selected period, newest first |
 | `GET /api/deployments` | Production attempts during the selected period, newest first |
 
