@@ -18,9 +18,10 @@
 
 ### Module 2. Analytics and local API
 
-- [ ] Receive approval to start this module.
-- [ ] Report activity, review times, and delivery trends by repository and time window.
-- [ ] Verify metrics against known examples and test the loopback API.
+- [x] Receive approval to start this module.
+- [x] Report activity, review times, and delivery trends by repository and time window.
+- [x] Verify metrics against known examples and test the loopback API. Nine tests passed across both modules.
+- [x] Benchmark the 90-day overview calculation on the sample database. Median 19.47 ms over 25 local runs, excluding HTTP and JSON serialization.
 
 ### Module 3. Dashboard
 
