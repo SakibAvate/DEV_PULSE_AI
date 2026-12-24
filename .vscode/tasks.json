@@ -2,6 +2,14 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "DevPulse: Verify Random Forest comparison",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "devpulse.ml.forest", "verify"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": []
+    },
+    {
       "label": "DevPulse: Verify Ridge comparison",
       "type": "process",
       "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",

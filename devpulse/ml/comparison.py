@@ -111,27 +111,32 @@ def forecasts(old, model, data):
     return pd.concat(parts, ignore_index=True)
 
 
-def summarize(rows, keys):
+def summarize(rows, keys, methods=METHODS):
     records = []
     for group, values in rows.groupby([*keys, "metric"], sort=False):
         identity = dict(zip([*keys, "metric"], group, strict=True))
-        for method in METHODS:
+        for method in methods:
             scores = v1.scores(values.actual.to_numpy(), values[method].to_numpy())
             records.append(dict(identity, method=method, count=len(values), **scores))
     return pd.DataFrame(records)
 
 
-def replication(old, model):
-    """Post-fit check with unseen seeds from the original 210-day generator."""
+def original_histories(seeds, split):
+    """Weekly forecast inputs from the original 210-day generator."""
     frames = []
-    for seed in range(v1.SEED + 1, v1.SEED + 6):
+    for seed in seeds:
         commits = synthetic_commits(seed, v1.END)
         dates = calendar(commits.day.min(), v1.END)
         daily = pd.concat([daily_counts(group, dates).assign(repo=repo)
                            for repo, group in commits.groupby("repo")], ignore_index=True)
         sample = partition(engineer(daily), seed)
-        frames.append(sample.assign(split="repeat"))
-    data = pd.concat(frames, ignore_index=True)
+        frames.append(sample.assign(split=split))
+    return pd.concat(frames, ignore_index=True)
+
+
+def replication(old, model):
+    """Post-fit check with unseen seeds from the original 210-day generator."""
+    data = original_histories(range(v1.SEED + 1, v1.SEED + 6), "repeat")
     if len(data) != 225:
         raise ValueError("Incomplete replication")
     return forecasts(old, model, data)

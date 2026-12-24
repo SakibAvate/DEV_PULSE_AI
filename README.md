@@ -159,6 +159,29 @@ The first two groups use the same nine non-overlapping weeks ending October 27 t
 
 The comparison folder is local and excluded from Git. The [full metrics](data/ml/comparison-631/ridge-v2/all_metrics.csv) and [repository metrics](data/ml/comparison-631/ridge-v2/all_repos.csv) include both historical averages. The [candidate](data/ml/comparison-631/ridge-v2/model.json) is separate from the original model. Preparation and verification never train. The one-time fitting action refuses to reuse a run directory and requires separate approval for any new fit.
 
+## Random Forest comparison (Module 6.3.2)
+
+Open the [local forest report](data/ml/forest-632/report.html) and expand each test set for repository details. Run **DevPulse: Verify Random Forest comparison** in VS Code or replay the saved models in PowerShell.
+
+```powershell
+.\.venv\Scripts\python.exe -m devpulse.ml.forest verify
+```
+
+One multi-output Random Forest Regressor used the same 3,340 synthetic training rows and 33 features as Ridge v2. Its 256 bootstrap trees use depth at most 10, at least 24 samples per leaf, a 60% feature fraction and seed 6320. Each target is divided by the trailing weekly commit scale and then by its training standard deviation to balance the split criterion. No parameters were tuned.
+
+Both Ridge models are frozen. The comparison checks their previous predictions before adding the forest. Ten additional histories use seeds 6321–6325 for the release-cycle simulation and 8431–8435 for the original generator. Each history covers the same nine non-overlapping forecast weeks across five repositories. The combined scores pool 450 forecasts per target and exclude earlier benchmarks.
+
+| MAE on ten new histories | Ridge v1 | Ridge v2 | Random Forest |
+| --- | ---: | ---: | ---: |
+| Commits | 9.46 | 8.52 | 8.45 |
+| Added lines | 663.84 | 609.03 | 597.08 |
+| Deleted lines | 241.17 | 229.21 | 228.30 |
+| Churn | 831.89 | 764.70 | 754.02 |
+
+The small average gains vary by history. The forest lost to Ridge v1 and v2 on all four original test targets. The 30-day rate also beat the forest on three targets in the five new histories from the original generator. Keep the reference models for future evaluations. These experiments do not establish accuracy on live repositories.
+
+The [model settings](data/ml/forest-632/model.json), numeric tree arrays, [predictions](data/ml/forest-632/predictions.csv) and [scores](data/ml/forest-632/metrics.csv) stay in the ignored local data directory. Verification checks the data and model hashes, traverses the saved trees, compares outputs to the original scikit-learn predictions, and checks the generated files. Verification and tests never refit. The one-time fit action refuses to replace the saved run.
+
 ## Sample analytics API
 
 Each endpoint accepts `days` (7, 14, 30, or 90, default 30) and `repo` (a repository name or `all`, the default). Date windows cover complete UTC calendar days ending on the snapshot date. For example, open [the 14-day core-api report](http://127.0.0.1:8765/api/overview?days=14&repo=core-api).

@@ -90,6 +90,14 @@
 - [x] Replay the saved models, check five unseen histories from the original generator and pass 47 tests.
 - [x] Retain v1 as the reference because v2 lost on all four original test targets.
 
+### Module 6.3.2. Random Forest forecasting
+
+- [x] Receive approval for one multi-output Random Forest Regressor.
+- [x] Verify both Ridge baselines, the existing forecast dates and training partition.
+- [x] Fit once on the same training inputs as Ridge v2 and save the forest separately.
+- [x] Compare the saved estimators on the original benchmarks and ten new synthetic histories.
+- [x] Check prediction replay, documentation and the VS Code verification task. All 52 tests passed.
+
 ## Approval gates
 
 - Ask before every new model fit and before starting Module 6.4. LLM and RAG work belongs to Module 7.
