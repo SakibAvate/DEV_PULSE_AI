@@ -137,6 +137,28 @@ The earlier 120 validation forecasts favored the 30-day estimate on three target
 
 The local folder holds numeric parameters in `model.json`, all held-out forecasts in `predictions.csv`, detailed scores in `metrics.json` and the offline HTML report. Git excludes these artifacts. Verification regenerates the original synthetic snapshot in memory, checks its identity, applies the saved coefficients and compares the outputs. The separate `train-once` action is reserved for an approved fit and refuses to replace this run. No training runs automatically in tests, the dashboard or VS Code tasks.
 
+## Comparing Ridge forecasts (Module 6.3.1)
+
+Open the [local comparison report](data/ml/comparison-631/ridge-v2/report.html) to expand the repository results. Run **DevPulse: Verify Ridge comparison** in VS Code or use the following command to replay both models without fitting.
+
+```powershell
+.\.venv\Scripts\python.exe -m devpulse.ml.comparison verify
+```
+
+The [experiment design](data/ml/comparison-631/design.json) records the original model digest, new synthetic seeds, dates and feature order. The new simulation includes shared workload, seasonal staffing, release cycles and brief pauses. For each cutoff the candidate uses only observed counts across the five repositories, including 7–56 day windows, recent volatility, changes and activity four weeks before the forecast week. The inputs and targets use a scale based on the repository's trailing eight-week average commit count. The simulator's internal schedule is excluded.
+
+Ridge v2 used one multi-output fit with a fixed penalty of 100 and the SVD solver. Its 3,340 daily training rows come from 730 days ending August 18, 2026, in seed 6310. The first 55 days supply history and each outcome requires seven further days. Only the training partition supplies feature means and standard deviations. Nine subsequent weeks served as validation. Neither estimator was tuned or refit during rolling evaluation. Each forecast uses the observations available at its own cutoff.
+
+| Test set | Forecasts per target | Targets with lower MAE for v2 |
+| --- | ---: | ---: |
+| Release cycles and pauses, seeds 6310–6314 | 225 | 4 of 4 |
+| Original generator, new seeds 8422–8426 | 225 | 1 of 4 |
+| Original Module 6.3 test, seed 8421 | 125 | 0 of 4 |
+
+The first two groups use the same nine non-overlapping weeks ending October 27 through December 22, 2026. The follow-up group using the original generator was added after seeing the first results. Their equal-weight summary is exploratory. The original daily test has overlapping horizons and is reported separately. The simulation, history length, inputs and regularization changed together. Retain v1 as the reference until improved performance transfers more consistently.
+
+The comparison folder is local and excluded from Git. The [full metrics](data/ml/comparison-631/ridge-v2/all_metrics.csv) and [repository metrics](data/ml/comparison-631/ridge-v2/all_repos.csv) include both historical averages. The [candidate](data/ml/comparison-631/ridge-v2/model.json) is separate from the original model. Preparation and verification never train. The one-time fitting action refuses to reuse a run directory and requires separate approval for any new fit.
+
 ## Sample analytics API
 
 Each endpoint accepts `days` (7, 14, 30, or 90, default 30) and `repo` (a repository name or `all`, the default). Date windows cover complete UTC calendar days ending on the snapshot date. For example, open [the 14-day core-api report](http://127.0.0.1:8765/api/overview?days=14&repo=core-api).

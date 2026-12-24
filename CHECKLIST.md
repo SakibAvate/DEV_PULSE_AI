@@ -80,7 +80,17 @@
 - [x] Test and document evaluation, limitations and the VS Code command.
 - [x] Pass 40 tests and verify all 980 held-out prediction rows against daily counts.
 
+### Module 6.3.1. Forecast comparison
+
+- [x] Verify and preserve the original Ridge parameters and scores.
+- [x] Build repeatable two-year daily histories with release cycles and workload variations.
+- [x] Test cutoff-safe relative activity, trends and volatility.
+- [x] Compare the frozen Ridge model and historical averages on matching weekly horizons.
+- [x] Obtain approval for exactly one Ridge v2 fit and report results by target and repository.
+- [x] Replay the saved models, check five unseen histories from the original generator and pass 47 tests.
+- [x] Retain v1 as the reference because v2 lost on all four original test targets.
+
 ## Approval gates
 
-- Stop after 6.3. Ask before starting Module 6.4 or training any new model. LLM and RAG work belongs to Module 7.
+- Ask before every new model fit and before starting Module 6.4. LLM and RAG work belongs to Module 7.
 - Ask first if work requires external services, unfamiliar downloads, sensitive credentials, untrusted code execution, changes outside this project, system installations, administrator access, deleting important files, or publishing code.

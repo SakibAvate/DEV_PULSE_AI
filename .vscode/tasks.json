@@ -2,6 +2,14 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "DevPulse: Verify Ridge comparison",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": ["-m", "devpulse.ml.comparison", "verify"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": []
+    },
+    {
       "label": "DevPulse: Verify Ridge forecasts",
       "type": "process",
       "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
