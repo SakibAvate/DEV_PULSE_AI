@@ -98,7 +98,16 @@
 - [x] Compare the saved estimators on the original benchmarks and ten new synthetic histories.
 - [x] Check prediction replay, documentation and the VS Code verification task. All 52 tests passed.
 
+### Module 6.4. Isolation Forest anomaly detection
+
+- [x] Receive approval for one Isolation Forest fit and verify the synthetic dataset.
+- [x] Train on 585 unmodified repository days with no injected examples or labels.
+- [x] Fix the alert threshold using unmodified validation days before evaluating test data.
+- [x] Measure precision, recall, F1, false alarms and detection by scenario and repository.
+- [x] Replay the saved model, verify report contents and check the VS Code verification command.
+- [x] Pass 59 tests with warnings treated as errors. Record weak recall for milder changes and elevated weekend false alarms.
+
 ## Approval gates
 
-- Ask before every new model fit and before starting Module 6.4. LLM and RAG work belongs to Module 7.
+- Ask before every new model fit and before starting Module 6.5. LLM and RAG work belongs to Module 7.
 - Ask first if work requires external services, unfamiliar downloads, sensitive credentials, untrusted code execution, changes outside this project, system installations, administrator access, deleting important files, or publishing code.

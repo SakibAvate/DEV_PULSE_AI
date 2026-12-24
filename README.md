@@ -182,6 +182,28 @@ The small average gains vary by history. The forest lost to Ridge v1 and v2 on a
 
 The [model settings](data/ml/forest-632/model.json), numeric tree arrays, [predictions](data/ml/forest-632/predictions.csv) and [scores](data/ml/forest-632/metrics.csv) stay in the ignored local data directory. Verification checks the data and model hashes, traverses the saved trees, compares outputs to the original scikit-learn predictions, and checks the generated files. Verification and tests never refit. The one-time fit action refuses to replace the saved run.
 
+## Isolation Forest anomaly detection (Module 6.4)
+
+Open the [local anomaly report](data/ml/isolation-64/report.html) to inspect the confusion matrix, scenario detection rates, repository breakdown and every missed case and false alarm in the primary test. Run **DevPulse: Verify Isolation Forest** in VS Code or replay it with
+
+```powershell
+.\.venv\Scripts\python.exe -m devpulse.ml.isolation verify
+```
+
+One Isolation Forest used 256 trees, 256 samples per tree and random seed 6400. The fit used 585 unmodified synthetic repository days through October 20, 2026. It received no labels. The 17 inputs compare commits, additions, deletions, churn and contributors with their trailing 7-day and 30-day means and the previous four matching weekdays. Two more inputs measure commits per contributor and churn per commit. Each injected example is a separate variation on a day. It cannot change another day's history.
+
+Higher scores indicate shorter isolation paths. An alert requires a score strictly above the eighth-highest score among 155 unmodified validation days. This limits validation false alarms to seven under a 5% budget. The threshold remains fixed for all subsequent tests. The primary test covers November 21 through December 22, 2026.
+
+| Evaluation | Detected | False alarms | Precision | Recall | F1 |
+| --- | ---: | ---: | ---: | ---: | ---: |
+| Primary test | 99/100 | 11/160 | 90.00% | 99.00% | 94.29% |
+| Milder changes on the same days | 47/100 | 11/160 | 81.03% | 47.00% | 59.49% |
+| Five additional histories | 500/500 | 50/800 | 90.91% | 100.00% | 95.24% |
+
+The primary test includes fourfold bursts, large line changes and complete inactivity. The follow-up uses doubled activity, smaller line changes and roughly halved counts. The two tests share controls. Additional seeds 6401–6405 use the original scenarios. An alert on any unmodified day counts as a false alarm for this benchmark. On the primary test, eight of 50 weekend controls triggered alerts, compared with three of 110 weekdays. Anomalies occur frequently by design, so precision here may exceed live precision. Existing live alert rules are unchanged.
+
+The [settings](data/ml/isolation-64/model.json), numeric trees, [scored examples](data/ml/isolation-64/predictions.csv) and [metrics](data/ml/isolation-64/metrics.json) stay local. Verification rebuilds the inputs, checks file hashes, compares replayed scores to scikit-learn, recalculates the cutoff and verifies the saved outputs. The fit action refuses to replace an existing run.
+
 ## Sample analytics API
 
 Each endpoint accepts `days` (7, 14, 30, or 90, default 30) and `repo` (a repository name or `all`, the default). Date windows cover complete UTC calendar days ending on the snapshot date. For example, open [the 14-day core-api report](http://127.0.0.1:8765/api/overview?days=14&repo=core-api).
