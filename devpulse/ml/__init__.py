@@ -1,1 +1,1 @@
-"""Offline feature preparation and dataset checks. No model training."""
+"""Offline ML preparation, verification and synthetic activity forecasting."""

@@ -71,7 +71,16 @@
 - [x] Document preparation, validation, data limits and VS Code tasks.
 - [x] Reproduce all saved records for seed 8421 through 2026-12-22 and pass 36 automated tests.
 
+### Module 6.3. Seven-day activity forecasts
+
+- [x] Receive approval for one multi-output Ridge regression fit on synthetic data.
+- [x] Verify the snapshot and use only the training partition for scaling and fitting.
+- [x] Evaluate validation and test forecasts against prior-week totals and the 30-day rate.
+- [x] Save the fitted parameters, predictions and metrics and verify them without refitting.
+- [x] Test and document evaluation, limitations and the VS Code command.
+- [x] Pass 40 tests and verify all 980 held-out prediction rows against daily counts.
+
 ## Approval gates
 
-- Stop after 6.2. Ask before training each new model and before each subsequent module. LLM and RAG work belongs to Module 7.
+- Stop after 6.3. Ask before starting Module 6.4 or training any new model. LLM and RAG work belongs to Module 7.
 - Ask first if work requires external services, unfamiliar downloads, sensitive credentials, untrusted code execution, changes outside this project, system installations, administrator access, deleting important files, or publishing code.

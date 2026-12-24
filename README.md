@@ -114,6 +114,29 @@ All five repositories share the same chronological 70/15/15 split of 210 days. H
 
 Coverage reads local Git history for the last 180 complete UTC days in memory. Preliminary checks use 90 days of history for forecasting, 60 active days for anomaly detection and 500 commits for file activity. File-level coverage and predictive quality still require separate evaluation. No live history enters the synthetic snapshot. Each model requires separate approval before training. LLM and RAG work is reserved for Module 7.
 
+## Seven-day Ridge forecasts (Module 6.3)
+
+Open the [local evaluation report](data/ml/ridge-v1-2026-12-22-8421/report.html) in a browser. Expand a target to see actual and predicted totals for each synthetic repository. In VS Code, **Terminal → Run Task → DevPulse: Verify Ridge forecasts** checks the saved results without retraining. The equivalent PowerShell command is
+
+```powershell
+.\.venv\Scripts\python.exe -m devpulse.ml.forecast verify
+```
+
+One multi-output Ridge estimator used 18 features, fixed α = 1 and the SVD solver. Both the feature means and standard deviations came exclusively from 555 training rows with outcomes through October 20, 2026. No settings were selected using validation or test scores. Each forecast uses information available at the end of its cutoff day to estimate the next seven days. Predictions are evaluated unrounded.
+
+| Synthetic test target | Ridge MAE | Prior week MAE | 30-day rate MAE | Ridge RMSE | Ridge R² | Ridge WAPE |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Commits | 8.23 | 12.02 | 10.42 | 11.33 | 0.875 | 11.0% |
+| Added lines | 585.30 | 746.07 | 696.93 | 874.40 | 0.792 | 14.2% |
+| Deleted lines | 253.78 | 317.82 | 246.85 | 324.22 | 0.783 | 16.2% |
+| Churn | 748.42 | 1,000.99 | 923.39 | 1,095.48 | 0.820 | 13.2% |
+
+The 125 test forecasts per target span five repositories and 25 cutoff dates from November 21 to December 15, 2026. Adjacent seven-day windows share six days. The prior-week estimate repeats the last seven days. The 30-day estimate multiplies the trailing daily average by seven. MAE and RMSE are in commits or lines. WAPE divides total absolute error by total observed volume.
+
+The earlier 120 validation forecasts favored the 30-day estimate on three targets. Pooled test R² reflects differences in repository size. Within individual repositories, 14 of the 20 test R² scores were negative. These results do not establish reliable tracking of weekly changes or live performance.
+
+The local folder holds numeric parameters in `model.json`, all held-out forecasts in `predictions.csv`, detailed scores in `metrics.json` and the offline HTML report. Git excludes these artifacts. Verification regenerates the original synthetic snapshot in memory, checks its identity, applies the saved coefficients and compares the outputs. The separate `train-once` action is reserved for an approved fit and refuses to replace this run. No training runs automatically in tests, the dashboard or VS Code tasks.
+
 ## Sample analytics API
 
 Each endpoint accepts `days` (7, 14, 30, or 90, default 30) and `repo` (a repository name or `all`, the default). Date windows cover complete UTC calendar days ending on the snapshot date. For example, open [the 14-day core-api report](http://127.0.0.1:8765/api/overview?days=14&repo=core-api).
