@@ -56,7 +56,22 @@
 - [x] Pass 29 automated tests including a 60-day temporary Git repository with an inactive branch and a known daily spike.
 - [x] Document defaults, limits, and local storage and save a Git checkpoint.
 
+### Module 6.1. ML infrastructure and features
+
+- [x] Receive approval for preparation and dependency installation in the project virtual environment.
+- [x] Verify installed packages and lock the dependency versions.
+- [x] Compute daily activity, historical baselines, file features and live data coverage.
+- [x] Keep model inputs separate from identifiers, evaluation labels and future outcomes.
+
+### Module 6.2. Synthetic datasets and validation
+
+- [x] Generate reproducible activity, anomaly and file-change examples.
+- [x] Split by calendar date and exclude outcomes that cross partition boundaries.
+- [x] Verify integrity, reproducibility, leakage protection and compatibility with Modules 1–5.
+- [x] Document preparation, validation, data limits and VS Code tasks.
+- [x] Reproduce all saved records for seed 8421 through 2026-12-22 and pass 36 automated tests.
+
 ## Approval gates
 
-- Stop after Module 5 and ask before starting Module 6 or any subsequent module.
+- Stop after 6.2. Ask before training each new model and before each subsequent module. LLM and RAG work belongs to Module 7.
 - Ask first if work requires external services, unfamiliar downloads, sensitive credentials, untrusted code execution, changes outside this project, system installations, administrator access, deleting important files, or publishing code.

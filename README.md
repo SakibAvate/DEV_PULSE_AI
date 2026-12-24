@@ -90,6 +90,30 @@ The default database is `data/devpulse.sqlite3`. The generator creates 210 days 
 
 The same end date and seed reproduce the same records with the same generator and Python version. Pull requests can receive several reviews. A deployment represents a production attempt associated with a merged pull request. Review and deployment events after the snapshot cutoff are excluded. The generator simulates workload variation and lighter weekends. Its output is unsuitable for evaluating real people or teams.
 
+## Offline ML preparation (Modules 6.1 and 6.2)
+
+The dashboard still runs with the standard library. The optional ML commands use the project's Python 3.12 virtual environment. [requirements-ml.txt](requirements-ml.txt) pins the Windows x64 wheels and their hashes. To restore the environment on that platform with approved package access, run `.\.venv\Scripts\python.exe -m ensurepip` followed by `.\.venv\Scripts\python.exe -m pip --require-virtualenv install -r requirements-ml.txt`.
+
+In VS Code, choose **Terminal → Run Task** and select **DevPulse: Prepare ML datasets**, **DevPulse: Verify ML datasets** or **DevPulse: Check live Git coverage**. The equivalent PowerShell commands are
+
+```powershell
+.\.venv\Scripts\python.exe -m devpulse.ml prepare
+.\.venv\Scripts\python.exe -m devpulse.ml verify
+.\.venv\Scripts\python.exe -m devpulse.ml coverage
+```
+
+Preparation reads the sample database's seed and end date, then recreates the synthetic history in memory. If the database is absent the defaults are seed 8421 and yesterday UTC. For a fixed snapshot, add `--as-of 2026-12-22 --seed 8421` to both preparation and verification. The SQLite snapshot and JSON report live under `data/ml/` and stay out of Git. Existing files are checked and preserved. Verification rebuilds every row, checks SQLite integrity and compares the report, package versions and stored values. Use a different seed or end date to prepare another snapshot.
+
+| Table | Inputs available at the end of a UTC day | Outcome |
+| --- | --- | --- |
+| `activity` | Daily commits, line counts, contributors, 7- and 30-day means, weekly changes | Totals for commits, additions, deletions and churn over the following seven days |
+| `anomaly` | Current activity and baselines computed through the previous day | `y_injected` marks artificial bursts, large diffs and quiet days for evaluation only |
+| `file_activity` | Recent touches, churn, authors and days since the last change for previously observed paths | Whether that file changes in the next seven days |
+
+All five repositories share the same chronological 70/15/15 split of 210 days. Historical windows can use earlier partitions. Seven-day outcomes must fit entirely within their own partition. The report lists the input columns, which exclude identifiers and labels. Controlled anomaly examples appear only in validation and test. Original days have no real anomaly classification. The synthetic file paths simulate editing patterns and preserve each commit's line totals. These examples cannot establish real-world accuracy.
+
+Coverage reads local Git history for the last 180 complete UTC days in memory. Preliminary checks use 90 days of history for forecasting, 60 active days for anomaly detection and 500 commits for file activity. File-level coverage and predictive quality still require separate evaluation. No live history enters the synthetic snapshot. Each model requires separate approval before training. LLM and RAG work is reserved for Module 7.
+
 ## Sample analytics API
 
 Each endpoint accepts `days` (7, 14, 30, or 90, default 30) and `repo` (a repository name or `all`, the default). Date windows cover complete UTC calendar days ending on the snapshot date. For example, open [the 14-day core-api report](http://127.0.0.1:8765/api/overview?days=14&repo=core-api).
