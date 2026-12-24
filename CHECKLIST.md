@@ -107,7 +107,16 @@
 - [x] Replay the saved model, verify report contents and check the VS Code verification command.
 - [x] Pass 59 tests with warnings treated as errors. Record weak recall for milder changes and elevated weekend false alarms.
 
+### Module 6.5. Seven-day file-change classification
+
+- [x] Receive approval for one Random Forest Classifier and verify the synthetic snapshot.
+- [x] Check chronological splits, previously seen files and trailing activity features.
+- [x] Fit once on training rows and preserve the numeric model and reference probabilities.
+- [x] Compare classification and top-ranked files with simple baselines and additional synthetic histories.
+- [x] Verify classifier and regressor replay, report contents and the VS Code verification command.
+- [x] Pass all 64 tests. Document the top-five ranking advantage and weaker overall accuracy than the historical weekly rule.
+
 ## Approval gates
 
-- Ask before every new model fit and before starting Module 6.5. LLM and RAG work belongs to Module 7.
+- Ask before every new model fit and before starting Module 6.6. LLM and RAG work belongs to Module 7.
 - Ask first if work requires external services, unfamiliar downloads, sensitive credentials, untrusted code execution, changes outside this project, system installations, administrator access, deleting important files, or publishing code.

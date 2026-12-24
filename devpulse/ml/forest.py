@@ -79,19 +79,8 @@ def fit_once(train, evaluation, design, folder):
     folder.mkdir(exist_ok=False)
     model.fit(x, y)
 
-    # Numeric state only. Replay needs no Python object deserialization.
-    trees = [item.tree_ for item in model.estimators_]
-    starts = np.cumsum([0] + [tree.node_count for tree in trees[:-1]])
-
-    def joined(field):
-        return np.concatenate([getattr(tree, field) for tree in trees])
-
     path = folder / "forest.npz"
-    with path.open("xb") as output:
-        np.savez_compressed(output, roots=starts, feature=joined("feature"),
-                            threshold=joined("threshold"), left=joined("children_left"),
-                            right=joined("children_right"), target_scale=scale,
-                            values=joined("value").reshape(-1, len(scale)))
+    save_trees(model, path, scale)
     expected = model.predict(evaluation[design["features"]].to_numpy(dtype=np.float32))
     expected = expected * scale * evaluation[["weekly_scale"]].to_numpy()
     with (folder / "reference.npy").open("xb") as output:
@@ -102,14 +91,32 @@ def fit_once(train, evaluation, design, folder):
     c.save_or_check(folder / "model.json", v1.encode(details), True)
 
 
-def predict(arrays, x):
+def save_trees(model, path, scale, *, class_probabilities=False):
+    """Export numeric state for a multi-output regressor or single-label classifier."""
+    trees = [item.tree_ for item in model.estimators_]
+    starts = np.cumsum([0] + [tree.node_count for tree in trees[:-1]])
+
+    def joined(field):
+        return np.concatenate([getattr(tree, field) for tree in trees])
+
+    values = joined("value").reshape(-1, len(scale))
+    if class_probabilities:
+        values = values / values.sum(axis=1, keepdims=True)
+    with path.open("xb") as output:
+        np.savez_compressed(output, roots=starts, feature=joined("feature"),
+                            threshold=joined("threshold"), left=joined("children_left"),
+                            right=joined("children_right"), target_scale=scale,
+                            values=values)
+
+
+def predict(arrays, x, *, max_depth=PARAMS["max_depth"]):
     """Follow local child indexes from each root. Match sklearn's float32 inputs."""
     x = np.asarray(x, dtype=np.float32)
     if not np.isfinite(x).all():
         raise ValueError("Non-finite forecast input")
     roots = arrays["roots"]
     nodes = np.broadcast_to(roots, (len(x), len(roots))).copy()
-    for _ in range(PARAMS["max_depth"] + 1):
+    for _ in range(max_depth + 1):
         rows, trees = np.nonzero(arrays["left"][nodes] != -1)
         if len(rows) == 0:
             return arrays["values"][nodes].mean(axis=1) * arrays["target_scale"]

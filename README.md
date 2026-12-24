@@ -204,6 +204,28 @@ The primary test includes fourfold bursts, large line changes and complete inact
 
 The [settings](data/ml/isolation-64/model.json), numeric trees, [scored examples](data/ml/isolation-64/predictions.csv) and [metrics](data/ml/isolation-64/metrics.json) stay local. Verification rebuilds the inputs, checks file hashes, compares replayed scores to scikit-learn, recalculates the cutoff and verifies the saved outputs. The fit action refuses to replace an existing run.
 
+## Seven-day file-change classifier (Module 6.5)
+
+Open the [local file-change report](data/ml/file-change-65/report.html) for a confusion matrix, ranking comparisons and examples from the final test week. In VS Code run **DevPulse: Verify file-change predictions**, or replay the saved classifier from PowerShell.
+
+```powershell
+.\.venv\Scripts\python.exe -m devpulse.ml.file_change verify
+```
+
+One Random Forest Classifier predicts whether a previously observed file changes at least once in the next seven complete UTC days. It used 256 trees, a maximum depth of 12, at least 30 samples per leaf and seed 6500. Its 26,382 training rows have outcomes through October 20, 2026. The eight original file inputs are supplemented by daily touch frequency, the fraction of days with activity and the fraction of completed seven-day windows with a change, looking back up to 84 days. File names and repository identifiers only identify rows and help form rankings. Ties use a deterministic hash of the path.
+
+Each primary test cutoff ranks 48 observed files per repository across five repositories. The 25 daily cutoffs from November 21 to December 15, 2026 have overlapping seven-day windows. A fixed 0.50 threshold produced 69.07% accuracy, below the 70.83% achieved by predicting a change when the file changed in at least half the prior weekly windows. Always predicting a change reached 68.53% accuracy.
+
+| Ranking | Precision at 5 | Precision at 10 | ROC-AUC |
+| --- | ---: | ---: | ---: |
+| Random Forest | 96.96% | 91.12% | 0.727 |
+| Historical weekly rate | 92.80% | 90.24% | 0.727 |
+| Prior 30-day touch count | 92.48% | 82.40% | 0.672 |
+
+The top five included 606 changes in 625 selections. The same file may appear at multiple cutoffs. A follow-up with five new synthetic seeds (6501–6505) and three non-overlapping weeks each gave 97.60% precision at five. The generator favors repeatedly edited files, so these results support synthetic prioritization only. New paths and live performance remain unevaluated.
+
+The [model settings](data/ml/file-change-65/model.json), numeric tree arrays, [held-out predictions](data/ml/file-change-65/predictions.csv) and [metrics](data/ml/file-change-65/metrics.json) stay in the ignored local data directory. Verification regenerates the synthetic inputs, checks file-change outcomes against commit records and reproduces the saved scikit-learn probabilities without fitting. The training command refuses to overwrite an existing run.
+
 ## Sample analytics API
 
 Each endpoint accepts `days` (7, 14, 30, or 90, default 30) and `repo` (a repository name or `all`, the default). Date windows cover complete UTC calendar days ending on the snapshot date. For example, open [the 14-day core-api report](http://127.0.0.1:8765/api/overview?days=14&repo=core-api).
