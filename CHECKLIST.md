@@ -143,8 +143,22 @@
 - [x] Receive approval for planning and read-only public documentation checks.
 - [x] Check local hardware and document the [model recommendation, budget and integration plan](docs/module-7-2-plan.md).
 - [x] Specify citation validation, privacy controls, offline fallback and proposed pilot tests.
-- [ ] Obtain approval before implementing the adapter with fixed test responses.
-- [ ] Ask before downloading any model or runtime, launching or connecting a model, or training any model.
+
+### Module 7.2.2. Simulated adapter and verification
+
+- [x] Receive approval to implement the adapter with simulated responses.
+- [x] Add the [local question API](docs/assistant-api.md), allowlisted answers, scope checks, source citations and fallback.
+- [x] Verify the simulated endpoint on port 8767, including the two review medians and difference.
+- [x] Pass all 14 new adapter tests, including the 30 scripted examples. Pass the 100-test suite.
+
+### Modules 7.2.3–7.2.5. Synthetic-only Qwen pilot
+
+- [x] Receive explicit permission to download the selected GGUF and portable CUDA runtime, connect locally and benchmark synthetic data only.
+- [x] Add seven runtime boundary tests. Check synthetic-only access and artifact integrity.
+- [x] Verify the three published SHA-256 values, protected loopback runtime and HTTP source restriction.
+- [x] Evaluate thirty questions, twelve safeguards and ten new paraphrases. Record the [results and limitations](docs/module-7-2-results.md).
+- [x] Pass all 109 automated tests. Verify the synthetic HTTP endpoint, then stop the local model.
+- [ ] Ask separately before any training, other model, cloud connection or use of live data with Qwen.
 - [ ] Obtain separate approval before Module 7.3 dashboard integration.
 
 ## Approval gates

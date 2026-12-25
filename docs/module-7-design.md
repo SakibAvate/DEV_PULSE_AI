@@ -1,6 +1,6 @@
 # Module 7 design · Ask DevPulse
 
-**Module 7.1 is available** through the [local evidence API](evidence-api.md). The [Module 7.2 plan](module-7-2-plan.md) covers the recommended model, hardware, costs and validation. LLM integration, the chat interface and any training still require separate approval.
+The [local evidence API](evidence-api.md) and [question API](assistant-api.md) implement Modules 7.1 and 7.2. The [Module 7.2 plan](module-7-2-plan.md) records the model selection and proposed targets. The chat interface, connecting a model to live data and any training require separate approval.
 
 ## What a user would see
 

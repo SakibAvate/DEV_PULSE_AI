@@ -13,19 +13,21 @@ TOPICS = {
     "ml": ("forecast", "files", "anomalies"),
 }
 KEYWORDS = {
-    "activity": ("commits", "commit activity", "git activity", "line changes"),
+    "activity": ("commits", "check ins", "checkins", "commit activity", "git activity", "line changes", "additions",
+                 "deletions", "lines added", "lines deleted", "contributors"),
     "reviews": ("review", "first review", "review time", "wait for feedback", "pull requests", "pr"),
     "deployments": ("deployment", "delivery", "failure rate", "production attempts"),
     "hotspots": ("changed most", "file changes", "frequent files", "hot files"),
     "alert": ("alerts", "rule", "threshold"),
     "coverage": ("readiness", "ready", "history coverage"),
-    "forecast": ("forecasts", "regression", "ridge", "mae", "commit prediction", "next week"),
+    "forecast": ("forecasts", "regression", "ridge", "mae", "commit prediction", "next week",
+                 "predicted", "regressor"),
     "files": ("classifier", "file ranking", "likely to change", "file probability"),
     "anomalies": ("anomaly", "isolation forest", "unusual"),
 }
 
 
-def match_topic(terms, source):
+def matching_topics(terms, source):
     """Search the topic catalog, never repository contents or arbitrary paths."""
     if len(terms) > 256:
         raise ValueError("Use short search terms.")
@@ -34,8 +36,17 @@ def match_topic(terms, source):
         raise ValueError("Conflicting source. Select one source explicitly.")
     matches = [key for key, aliases in KEYWORDS.items()
                if any(" " + word + " " in text for word in (key, *aliases))]
-    if source == "ml" and set(matches) == {"forecast", "activity"} and " commits " in text:
-        return "forecast"
+    if source == "live" and set(matches) == {"hotspots", "files"}:
+        # "Hot files" names a live ranking. Explicit probability requests belong to ML.
+        if not any(" " + word + " " in text for word in KEYWORDS["files"]):
+            return ["hotspots"]
+    if source == "ml" and set(matches) == {"forecast", "activity"} and " contributors " not in text:
+        return ["forecast"]
+    return matches
+
+
+def match_topic(terms, source):
+    matches = matching_topics(terms, source)
     if len(matches) != 1:
         raise ValueError("Choose one report topic. Search terms were ambiguous or unsupported.")
     return matches[0]

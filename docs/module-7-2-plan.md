@@ -1,6 +1,6 @@
 # Module 7.2 · Local LLM selection and integration plan
 
-**Planning only.** No runtime or model has been downloaded, started or connected. No model training is proposed. The existing [Module 7.1 evidence API](evidence-api.md) remains the working interface.
+**Original planning document.** See the [Module 7.2 question API](assistant-api.md) for current behavior. The original estimates below are useful for comparison with the synthetic pilot. Training remains outside scope.
 
 ## Recommendation
 
@@ -58,4 +58,4 @@ For this [seven-day review request](http://127.0.0.1:8767/api/evidence?source=sa
 | Privacy and resilience | Verify no external inference traffic or saved prompt text. Exercise timeout, model offline and invalid JSON. Existing reports must remain available. |
 | Hardware | Measure cold start separately. Across 30 warm requests, report median and 95th-percentile latency, peak extra VRAM and lowest free RAM. Aim for a warm 95th percentile under 10 seconds and the memory budgets above. |
 
-These are proposed targets. Module 7.2 accuracy, latency and memory tests have not run. Module 7.3 remains a separate dashboard approval.
+These are proposed targets. Module 7.3 remains a separate dashboard approval.

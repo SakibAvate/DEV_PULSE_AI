@@ -14,6 +14,7 @@ from pathlib import Path
 from urllib.parse import parse_qs, parse_qsl, urlsplit
 
 from .analytics import report
+from .assistant import Adapter, Simulated
 from .evidence import EvidenceError, SnapshotChanged
 from .history import AlertHistory
 from .insights import RULES, RuleError
@@ -119,12 +120,16 @@ class RequestHandler(BaseHTTPRequestHandler):
     def do_HEAD(self):
         self.do_GET()
 
-    def evidence(self, query=None, body=b""):
+    def evidence(self, query=None, body=b"", *, ask=False):
         try:
             if query is None:
-                if self.headers.get_content_type() != "application/json" or not 1 <= len(body) <= 1024:
+                limit = 4096 if ask else 1024
+                if self.headers.get_content_type() != "application/json" or not 1 <= len(body) <= limit:
                     raise ValueError("Expected a small JSON request.")
                 filters = json.loads(body, object_pairs_hook=unique_fields)
+                if ask:
+                    self.json(200, self.server.assistant.ask(self.server, filters))
+                    return
             else:
                 filters = unique_fields(parse_qsl(query, keep_blank_values=True,
                                                   strict_parsing=True, max_num_fields=8))
@@ -141,7 +146,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             self.json(400, {"error": str(error) if type(error) is ValueError else "Invalid JSON."})
 
     def do_POST(self):
-        if self.path not in ("/api/evidence", "/api/alerts"):
+        if self.path not in ("/api/evidence", "/api/ask", "/api/alerts"):
             self.send_error(501)
             return
         # Windows can reset a socket closed with unread request bytes. Consume a
@@ -155,11 +160,11 @@ class RequestHandler(BaseHTTPRequestHandler):
         except (ValueError, TimeoutError):
             self.json(400, {"error": "Invalid request body."})
             return
-        if self.path == "/api/evidence":
+        if self.path in ("/api/evidence", "/api/ask"):
             if not self.local_request():
                 self.json(403, {"error": "Use the local dashboard address."})
                 return
-            self.evidence(body=body)
+            self.evidence(body=body, ask=self.path == "/api/ask")
             return
         if not self.local_request() or self.headers.get("X-DevPulse") != "review":
             self.json(403, {"error": "Review alerts from the local dashboard."})
@@ -265,6 +270,7 @@ def create_server(path=DEFAULT_DB, port=8765, repo=ROOT, watch=False, *,
     server.db_path = path
     server.live = LiveGit(repo, AlertHistory(repo, history_path), rules_path)
     server.last_coverage = None
+    server.assistant = Adapter(Simulated())
     server.watch = watch
     server.version = str(time.time_ns())
     return server
