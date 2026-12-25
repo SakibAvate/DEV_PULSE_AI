@@ -2,7 +2,7 @@
 
 DevPulse AI has two data sources. [Live Git](http://127.0.0.1:8765/?view=git) reads a local repository. The [sample dashboard](http://127.0.0.1:8765/) uses fictional activity for reviews, deployments, and Git trends. Both use Python 3.12, SQLite and a modern browser. Live Git also requires Git on PATH. No pip packages, external services, credentials or AI model are needed.
 
-The [Module 7 design](docs/module-7-design.md) describes the proposed Ask DevPulse assistant and shows how answers would cite local reports.
+The [Module 7.1 evidence API](docs/evidence-api.md) retrieves local report facts and citations. The [Module 7 design](docs/module-7-design.md) describes the planned assistant.
 
 ## Run, debug and monitor in VS Code on Windows
 

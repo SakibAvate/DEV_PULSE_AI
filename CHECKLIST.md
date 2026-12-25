@@ -129,7 +129,14 @@
 - [x] Receive approval for design only.
 - [x] Map reports, source boundaries and evidence to the [LLM and RAG design](docs/module-7-design.md).
 - [x] Check worked examples against the local synthetic review and forecast reports.
-- [ ] Obtain approval before implementing Module 7.1, local retrieval and citations.
+
+### Module 7.1. Local retrieval and citations
+
+- [x] Obtain approval to implement retrieval and evidence verification without training.
+- [x] Provide the [evidence API](docs/evidence-api.md) for sample, live and synthetic ML reports.
+- [x] Verify calculations, source filters, stable snapshots, read-only Git and alert history, and changed citations.
+- [x] Reproduce review and forecast examples on the local server. Check the cited PRs in PowerShell.
+- [x] Pass 15 new tests and all 86 project tests. Repeat the Windows POST rejection test 50 times after fixing response delivery.
 - [ ] Obtain separate approval for Module 7.2, LLM inference, and Module 7.3, dashboard integration.
 
 ## Approval gates

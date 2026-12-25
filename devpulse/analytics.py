@@ -70,7 +70,7 @@ class Metrics:
         }
 
 
-def report(db, view="overview", days=30, repo="all"):
+def report(db, view="overview", days=30, repo="all", *, previous_period=False):
     if days not in WINDOWS:
         raise ValueError("Choose a period of 7, 14, 30, or 90 days.")
     repos = [dict(r) for r in db.execute("SELECT id, name, language FROM repositories ORDER BY id")]
@@ -88,6 +88,12 @@ def report(db, view="overview", days=30, repo="all"):
         "start": start.isoformat(), "end": info["last_day"], "previous_start": prior.isoformat(),
     }
     params = {"repo": repo_ids.get(repo), "start": start.isoformat(), "stop": stop.isoformat()}
+    if previous_period:
+        if view not in ("reviews", "deployments"):
+            raise ValueError("Previous period applies only to detail reports.")
+        params.update(start=prior.isoformat(), stop=start.isoformat())
+        result.update(start=prior.isoformat(), end=str(start - timedelta(days=1)))
+        del result["previous_start"]
     if view in ("reviews", "deployments"):
         sql = REVIEWS if view == "reviews" else DEPLOYS
         result["rows"] = [dict(row) for row in db.execute(sql, params)]

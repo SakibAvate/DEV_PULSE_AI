@@ -164,6 +164,14 @@ class LiveGit:
         self.analysis = None
         self.active = set()
         self.files = {}
+        self.synced = None
+
+    def snapshot(self, days):
+        """Return the last dashboard scan without invoking Git or evaluating rules."""
+        with self.lock:
+            if not self.revision or self.revision[0] != datetime.now(UTC).date():
+                raise LookupError("Refresh Live Git to load a current UTC snapshot.")
+            return self.reports[days], dict(self.revision[2]), self.synced
 
     def _evaluate(self, today):
         rules = read_rules(self.rules_path)
@@ -221,8 +229,8 @@ class LiveGit:
                 self.analysis = None
                 self.revision = key
                 self.generation += 1
-            result = {**self.reports[days], "generation": self.generation,
-                      "synced": datetime.now(UTC).isoformat(timespec="seconds")}
+            self.synced = datetime.now(UTC).isoformat(timespec="seconds")
+            result = {**self.reports[days], "generation": self.generation, "synced": self.synced}
             try:
                 self._evaluate(today)
             except (RuleError, OSError, sqlite3.Error) as error:

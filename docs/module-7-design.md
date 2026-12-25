@@ -1,6 +1,6 @@
 # Module 7 design · Ask DevPulse
 
-**Design only.** Implementation, model selection and training are pending separate approval. The first version would use the reports DevPulse already produces. It would require no training, embeddings or vector database.
+**Module 7.1 is available** through the [local evidence API](evidence-api.md). The conversational flow below is a design for later stages. LLM integration, the chat interface and any training still require separate approval.
 
 ## What a user would see
 
@@ -17,7 +17,7 @@ The median wait for a first review rose from **2 h 10 min** on December 9–15 t
 | Citation | What opens in the evidence panel |
 | --- | --- |
 | [1] Overview | `/api/overview?repo=core-api&days=7` gives previous and current median first-review times of 130 and 352 minutes. The difference is 222 minutes. |
-| [2] Code reviews | `/api/reviews?repo=core-api&days=14` gives 75 first reviews. Split by first-review timestamp at December 16 00:00 UTC, then count durations strictly over 240 minutes in each group. Show the matching PRs and denominators. |
+| [2] Code reviews | `/api/reviews?repo=core-api&days=7` and the same route with `&period=previous` give 75 first reviews across the two weeks. Count durations strictly over 240 minutes in each group. Show the matching PRs and denominators. |
 
 The user could follow up with **“Which PRs set the median?”** The two middle waits were 327 minutes for PR #2467 and 377 minutes for PR #2435 [2]. Their average is 352 minutes. This explains the statistic without attributing responsibility to an individual.
 

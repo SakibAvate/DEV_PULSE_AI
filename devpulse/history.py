@@ -6,7 +6,7 @@ import sqlite3
 from contextlib import closing, contextmanager
 from datetime import UTC, datetime
 
-from .storage import ROOT
+from .storage import ROOT, open_readonly
 
 
 class AlertHistory:
@@ -59,7 +59,9 @@ class AlertHistory:
                      "active": r["event_key"] in active} for r in rows]
 
     def evidence(self, alert_id):
-        with self.connection() as db:
+        if not self.path.is_file():
+            raise LookupError("Unknown alert.")
+        with closing(open_readonly(self.path)) as db:
             row = db.execute("SELECT details FROM git_alerts WHERE repo=? AND id=?",
                              (self.repo, alert_id)).fetchone()
             if row is None:

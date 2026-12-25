@@ -11,12 +11,14 @@ from datetime import UTC, datetime
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
-from urllib.parse import parse_qs, urlsplit
+from urllib.parse import parse_qs, parse_qsl, urlsplit
 
 from .analytics import report
+from .evidence import EvidenceError, SnapshotChanged
 from .history import AlertHistory
 from .insights import RULES, RuleError
 from .live import GitError, LiveGit
+from .retrieval import retrieve
 from .seed import initialize
 from .storage import DEFAULT_DB, ROOT, metadata, open_readonly
 
@@ -50,14 +52,24 @@ def csv_report(payload):
     return stream.getvalue().encode("utf-8")
 
 
-def parse_filters(query):
-    filters = parse_qs(query, keep_blank_values=True, strict_parsing=True, max_num_fields=2)
+def unique_fields(pairs):
+    result = dict(pairs)
+    if len(result) != len(pairs):
+        raise ValueError("Duplicate filter.")
+    return result
+
+
+def parse_filters(query, *, detail=False):
+    filters = parse_qs(query, keep_blank_values=True, strict_parsing=True, max_num_fields=3)
+    previous = detail and filters.get("period") == ["previous"]
+    if previous:
+        del filters["period"]
     if set(filters) - {"days", "repo"} or any(len(items) != 1 for items in filters.values()):
         raise ValueError("Use one days and one repo filter at most.")
     days = filters.get("days", ["30"])[0]
     if not days.isascii() or not days.isdecimal() or len(days) > 2:
         raise ValueError("Invalid number of days.")
-    return int(days), filters.get("repo", ["all"])[0]
+    return int(days), filters.get("repo", ["all"])[0], previous
 
 
 class LocalServer(ThreadingHTTPServer):
@@ -79,7 +91,7 @@ class RequestHandler(BaseHTTPRequestHandler):
     def live_report(self, url):
         if "repo" in parse_qs(url.query, keep_blank_values=True):
             raise ValueError("Select the local working tree with --repo at startup.")
-        days, _ = parse_filters(url.query)
+        days, _, _ = parse_filters(url.query)
         payload = self.server.live.report(days, insights=url.path == "/api/insights")
         if url.path.endswith(".csv"):
             self.respond(200, csv_report(payload), "text/csv; charset=utf-8",
@@ -107,18 +119,55 @@ class RequestHandler(BaseHTTPRequestHandler):
     def do_HEAD(self):
         self.do_GET()
 
+    def evidence(self, query=None, body=b""):
+        try:
+            if query is None:
+                if self.headers.get_content_type() != "application/json" or not 1 <= len(body) <= 1024:
+                    raise ValueError("Expected a small JSON request.")
+                filters = json.loads(body, object_pairs_hook=unique_fields)
+            else:
+                filters = unique_fields(parse_qsl(query, keep_blank_values=True,
+                                                  strict_parsing=True, max_num_fields=8))
+                if "terms" in filters:
+                    raise ValueError("Send search terms in a JSON POST body.")
+            self.json(200, retrieve(self.server, filters))
+        except SnapshotChanged as error:
+            self.json(409, {"error": str(error)})
+        except EvidenceError as error:
+            self.json(503, {"error": str(error)})
+        except LookupError as error:
+            self.json(404, {"error": str(error)})
+        except (ValueError, RecursionError) as error:
+            self.json(400, {"error": str(error) if type(error) is ValueError else "Invalid JSON."})
+
     def do_POST(self):
-        if self.path != "/api/alerts":
+        if self.path not in ("/api/evidence", "/api/alerts"):
             self.send_error(501)
+            return
+        # Windows can reset a socket closed with unread request bytes. Consume a
+        # bounded body before replying, but never parse it before checking origin.
+        try:
+            length = int(self.headers.get("Content-Length", "0"))
+            self.connection.settimeout(5)
+            body = self.rfile.read(length) if 0 < length <= 4096 else b""
+            if len(body) != length:
+                raise ValueError("Invalid request size.")
+        except (ValueError, TimeoutError):
+            self.json(400, {"error": "Invalid request body."})
+            return
+        if self.path == "/api/evidence":
+            if not self.local_request():
+                self.json(403, {"error": "Use the local dashboard address."})
+                return
+            self.evidence(body=body)
             return
         if not self.local_request() or self.headers.get("X-DevPulse") != "review":
             self.json(403, {"error": "Review alerts from the local dashboard."})
             return
         try:
-            length = int(self.headers.get("Content-Length", "0"))
-            if self.headers.get_content_type() != "application/json" or not 1 <= length <= 512:
+            if self.headers.get_content_type() != "application/json" or not 1 <= len(body) <= 512:
                 raise ValueError("Expected a small JSON review request.")
-            data = json.loads(self.rfile.read(length))
+            data = json.loads(body)
             if not isinstance(data, dict) or set(data) != {"id", "state"} or type(data["id"]) is not int:
                 raise ValueError("Provide an alert id and state.")
             self.server.live.history.review(data["id"], data["state"])
@@ -136,6 +185,9 @@ class RequestHandler(BaseHTTPRequestHandler):
                 self.json(403, {"error": "Use the local dashboard address."})
                 return
             url = urlsplit(self.path)
+            if url.path == "/api/evidence":
+                self.evidence(url.query)
+                return
             if url.path == "/api/ml":
                 from .ml.dashboard import report as model_report
                 filters = parse_qs(url.query, keep_blank_values=True, strict_parsing=True, max_num_fields=1)
@@ -147,7 +199,9 @@ class RequestHandler(BaseHTTPRequestHandler):
                 from .ml.__main__ import git_coverage
                 if url.query:
                     raise ValueError("Choose the local Git source when starting DevPulse.")
-                self.json(200, git_coverage(datetime.now(UTC).date(), self.server.live.root))
+                coverage = git_coverage(datetime.now(UTC).date(), self.server.live.root)
+                self.server.last_coverage = dict(coverage, synced=datetime.now(UTC).isoformat())
+                self.json(200, coverage)
                 return
             if url.path in ("/api/git", "/api/git.csv", "/api/insights"):
                 self.live_report(url)
@@ -175,9 +229,10 @@ class RequestHandler(BaseHTTPRequestHandler):
             if not export and url.path not in REPORTS:
                 self.json(404, {"error": "Not found."})
                 return
-            days, repo = parse_filters(url.query)
+            days, repo, previous = parse_filters(url.query, detail=url.path in ("/api/reviews", "/api/deployments"))
             with closing(open_readonly(self.server.db_path)) as db:
-                payload = report(db, "overview" if export else REPORTS[url.path], days, repo)
+                payload = report(db, "overview" if export else REPORTS[url.path], days, repo,
+                                 previous_period=previous)
             if export:
                 filename = f"devpulse-{payload['end']}-{days}d.csv"
                 self.respond(200, csv_report(payload), "text/csv; charset=utf-8", filename)
@@ -209,6 +264,7 @@ def create_server(path=DEFAULT_DB, port=8765, repo=ROOT, watch=False, *,
     server = LocalServer(("127.0.0.1", port), RequestHandler)
     server.db_path = path
     server.live = LiveGit(repo, AlertHistory(repo, history_path), rules_path)
+    server.last_coverage = None
     server.watch = watch
     server.version = str(time.time_ns())
     return server
