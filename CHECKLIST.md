@@ -137,7 +137,15 @@
 - [x] Verify calculations, source filters, stable snapshots, read-only Git and alert history, and changed citations.
 - [x] Reproduce review and forecast examples on the local server. Check the cited PRs in PowerShell.
 - [x] Pass 15 new tests and all 86 project tests. Repeat the Windows POST rejection test 50 times after fixing response delivery.
-- [ ] Obtain separate approval for Module 7.2, LLM inference, and Module 7.3, dashboard integration.
+
+### Module 7.2. LLM selection and integration planning
+
+- [x] Receive approval for planning and read-only public documentation checks.
+- [x] Check local hardware and document the [model recommendation, budget and integration plan](docs/module-7-2-plan.md).
+- [x] Specify citation validation, privacy controls, offline fallback and proposed pilot tests.
+- [ ] Obtain approval before implementing the adapter with fixed test responses.
+- [ ] Ask before downloading any model or runtime, launching or connecting a model, or training any model.
+- [ ] Obtain separate approval before Module 7.3 dashboard integration.
 
 ## Approval gates
 

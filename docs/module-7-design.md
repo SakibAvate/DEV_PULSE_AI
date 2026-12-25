@@ -1,6 +1,6 @@
 # Module 7 design · Ask DevPulse
 
-**Module 7.1 is available** through the [local evidence API](evidence-api.md). The conversational flow below is a design for later stages. LLM integration, the chat interface and any training still require separate approval.
+**Module 7.1 is available** through the [local evidence API](evidence-api.md). The [Module 7.2 plan](module-7-2-plan.md) covers the recommended model, hardware, costs and validation. LLM integration, the chat interface and any training still require separate approval.
 
 ## What a user would see
 
