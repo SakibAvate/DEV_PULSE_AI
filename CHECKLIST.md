@@ -124,7 +124,15 @@
 - [x] Show live Git coverage separately from synthetic model results.
 - [x] Verify the browser, model replay and local startup. Pass all 71 tests and document the VS Code workflow.
 
+### Module 7. Ask DevPulse design
+
+- [x] Receive approval for design only.
+- [x] Map reports, source boundaries and evidence to the [LLM and RAG design](docs/module-7-design.md).
+- [x] Check worked examples against the local synthetic review and forecast reports.
+- [ ] Obtain approval before implementing Module 7.1, local retrieval and citations.
+- [ ] Obtain separate approval for Module 7.2, LLM inference, and Module 7.3, dashboard integration.
+
 ## Approval gates
 
-- Ask before starting Module 7 or training any new model.
+- Ask before implementing each Module 7 stage, starting another module or training any new model.
 - Ask first if work requires external services, unfamiliar downloads, sensitive credentials, untrusted code execution, changes outside this project, system installations, administrator access, deleting important files, or publishing code.
