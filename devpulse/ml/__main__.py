@@ -10,11 +10,11 @@ from ..seed import SEED
 from ..storage import DEFAULT_DB, ROOT, metadata, open_readonly
 
 
-def coverage(today):
+def git_coverage(today, root):
     """Inspect only completed UTC days. Keep Git metadata in memory."""
-    _, tips, _ = references(ROOT)
+    branch, tips, _ = references(root)
     with closing(sqlite3.connect(":memory:")) as db:
-        collect(db, ROOT, tips, today - timedelta(days=180))
+        collect(db, root, tips, today - timedelta(days=180))
         first, active, commits = db.execute("""
             SELECT min(substr(stamp,1,10)), count(DISTINCT substr(stamp,1,10)), count(*)
             FROM events WHERE stamp < ?
@@ -23,11 +23,18 @@ def coverage(today):
             SELECT count(*) FROM changes JOIN events USING(oid) WHERE stamp < ?
         """, (today.isoformat(),)).fetchone()[0]
     history = (today - date.fromisoformat(first)).days if first else 0
+    return dict(repo=root.name, branch=branch, through=str(today - timedelta(days=1)),
+                history=history, active=active, commits=commits, changes=changes,
+                minimum={"history": 90, "active": 60, "commits": 500})
+
+
+def coverage(today):
+    data = git_coverage(today, ROOT)
+    changes = data["changes"]
     print(f"Live Git through {today - timedelta(days=1)} UTC, last 180 complete days")
     print(f"Preliminary coverage only. File changes: {changes}. No live data saved.")
-    for label, value, minimum in [
-        ("History in days", history, 90), ("Active days", active, 60), ("Commits", commits, 500)
-    ]:
+    for label, k in [("History in days", "history"), ("Active days", "active"), ("Commits", "commits")]:
+        value, minimum = data[k], data["minimum"][k]
         print(f"{label}: {value}/{minimum} ({'minimum met' if value >= minimum else 'insufficient'})")
 
 

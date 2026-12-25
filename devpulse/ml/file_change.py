@@ -29,7 +29,7 @@ GROUP = ["seed", "repo", "day"]
 THRESHOLD = 0.5
 
 
-def enrich(frame, commits, changes):
+def enrich(frame, commits, changes, *, inference=False):
     """Add trailing rates, counting only completed intervals through each cutoff."""
     events = changes.merge(commits[["commit_id", "repo", "day"]], on="commit_id",
                            validate="many_to_one")
@@ -42,10 +42,11 @@ def enrich(frame, commits, changes):
         raise ValueError("File was not observed by forecast date")
     weekly = daily.rolling(7).sum()
     # Independently verify the previous week and the entire future label window.
-    if (row + 7 >= len(daily)).any():
-        raise ValueError("Incomplete outcome")
     np.testing.assert_array_equal(weekly.to_numpy()[row, col], frame.touches_7d)
-    np.testing.assert_array_equal(weekly.to_numpy()[row + 7, col] > 0, frame[LABEL])
+    if not inference:
+        if (row + 7 >= len(daily)).any():
+            raise ValueError("Incomplete outcome")
+        np.testing.assert_array_equal(weekly.to_numpy()[row + 7, col] > 0, frame[LABEL])
     hits = sum((weekly.shift(7 * i) > 0).astype(int) for i in range(12))
     result = frame.copy()
     result["weekly_hit_rate"] = hits.to_numpy()[row, col] / np.minimum((row + 1) // 7, 12)

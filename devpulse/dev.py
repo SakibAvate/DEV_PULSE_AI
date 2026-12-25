@@ -15,8 +15,8 @@ from .storage import ROOT
 
 def source_version():
     package = ROOT / "devpulse"
-    files = [*package.glob("*.py"), *(package / "web").glob("*")]
-    return sorted((path.name, path.stat().st_mtime_ns) for path in files if path.is_file())
+    files = [*package.rglob("*.py"), *(package / "web").glob("*")]
+    return sorted((str(path.relative_to(package)), path.stat().st_mtime_ns) for path in files if path.is_file())
 
 
 def serve(port, repo):
@@ -30,6 +30,7 @@ def serve(port, repo):
 
         threading.Thread(target=stop_on_eof, daemon=True).start()
         print(f"DevPulse listening at http://127.0.0.1:{server.server_port}/?view=git", flush=True)
+        print(f"ML dashboard http://127.0.0.1:{server.server_port}/?view=ml", flush=True)
         server.serve_forever(poll_interval=.1)
 
 

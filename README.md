@@ -17,7 +17,7 @@ Open the project folder containing `.vscode` and `.venv`. The tasks call the wor
 
 For a first breakpoint, open [devpulse/server.py](devpulse/server.py) and click the gutter beside the call to `self.server.live.report`. Start the debugger and click **Refresh now** in the port 8766 dashboard. Inspect `days`, press **F10** to step over the report, and expand `payload` in Variables. Use **F5** to continue and **Shift+F5** to stop debugging. Clear the breakpoint when finished because the dashboard polls while open.
 
-The auto-reload task watches Python files directly under `devpulse` and assets in `devpulse/web`. Saving one restarts that development server and reloads its browser page. The server terminal prints HTTP requests and errors. Stop tasks with **Terminal → Terminate Task** or Ctrl+C in their terminals. Each mode has a separate port, so a breakpoint in one server does not pause the others.
+The auto-reload task watches Python files under `devpulse`, including the ML package, and assets in `devpulse/web`. Saving one restarts that development server and reloads its browser page. The server terminal prints HTTP requests and errors. Stop tasks with **Terminal → Terminate Task** or Ctrl+C in their terminals. Each mode has a separate port, so a breakpoint in one server does not pause the others.
 
 PowerShell equivalents for development and monitoring, each in a separate terminal, are below.
 
@@ -225,6 +225,17 @@ Each primary test cutoff ranks 48 observed files per repository across five repo
 The top five included 606 changes in 625 selections. The same file may appear at multiple cutoffs. A follow-up with five new synthetic seeds (6501–6505) and three non-overlapping weeks each gave 97.60% precision at five. The generator favors repeatedly edited files, so these results support synthetic prioritization only. New paths and live performance remain unevaluated.
 
 The [model settings](data/ml/file-change-65/model.json), numeric tree arrays, [held-out predictions](data/ml/file-change-65/predictions.csv) and [metrics](data/ml/file-change-65/metrics.json) stay in the ignored local data directory. Verification regenerates the synthetic inputs, checks file-change outcomes against commit records and reproduces the saved scikit-learn probabilities without fitting. The training command refuses to overwrite an existing run.
+
+## ML dashboard (Module 6.6)
+
+1. In VS Code, use **File → Open Folder** and select `E:\projects\DEV PULSE AI`, the folder containing `.vscode` and `.venv`.
+2. Press **Ctrl+Shift+B** to run **DevPulse: Run with auto-reload**. The terminal prints the ML dashboard URL. [Open port 8767](http://127.0.0.1:8767/?view=ml).
+3. Select a repository and compare **Ridge v1**, **Ridge v2** and the **Random Forest Regressor**. Select a forecast card to change the chart. Open a file row or an anomaly to inspect the supporting activity.
+4. Use **Model performance** to review the five loaded models and **Live Git readiness** to refresh coverage for the selected local working tree. For Python breakpoints, choose **DevPulse: Debug ML dashboard** in **Run and Debug** and press **F5**. This uses port 8766 and the existing Python Debugger extension.
+
+The forecast uses the synthetic snapshot through December 22, 2026 and estimates totals for December 23–29. Forecasts and file scores run from the saved model parameters. The file heatmap shows past touches, and anomaly evidence comes from the synthetic test period. All Git coverage is based on the last 180 completed UTC days. The live coverage minimums are preliminary and model scores apply to the synthetic source only.
+
+The ML view expects the existing artifacts under `data/ml` and packages in the project virtual environment. A clean checkout needs those local artifacts to display predictions. Overview, reviews, deployments and Live Git remain available with the standard library.
 
 ## Sample analytics API
 

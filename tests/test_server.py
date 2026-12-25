@@ -87,6 +87,17 @@ class ServerTests(unittest.TestCase):
             self.request("/api/git", 503)
             self.assertTrue(json.loads(self.request("/api/overview"))["synthetic"])
 
+    def test_ml_routes_keep_sources_separate(self):
+        with patch("devpulse.ml.dashboard.report", return_value=(200, {"synthetic": True})) as model:
+            self.assertTrue(json.loads(self.request("/api/ml?repo=mobile"))["synthetic"])
+            model.assert_called_once_with("mobile")
+        self.request("/api/ml?repo=mobile&repo=infra", 400)
+        self.request("/api/ml?mode=live", 400)
+        self.request("/api/ml/coverage?repo=mobile", 400)
+        with patch("devpulse.ml.__main__.git_coverage", return_value={"commits": 5}) as coverage:
+            self.assertEqual(json.loads(self.request("/api/ml/coverage")), {"commits": 5})
+            self.assertEqual(coverage.call_args.args[1], self.server.live.root)
+
     def test_csv_matches_filtered_daily_report(self):
         query = "?days=14&repo=web-app"
         data = json.loads(self.request("/api/overview" + query))

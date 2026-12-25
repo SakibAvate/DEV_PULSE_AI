@@ -249,7 +249,12 @@ async function load() {
 }
 watchDevelopment();
 const mode = new URLSearchParams(location.search).get("view");
-if (mode === "git" || mode === "insights") {
+if (mode === "ml") {
+  import("./ml.js").then(({startML}) => startML({safe: escapeHTML, icon})).catch(() => {
+    content.removeAttribute("aria-busy");
+    content.textContent = "Unable to start the ML dashboard. Reload this page to retry.";
+  });
+} else if (mode === "git" || mode === "insights") {
   startLive({ metrics, escapeHTML, icon, insights: mode === "insights" });
 } else {
   load();

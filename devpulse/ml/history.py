@@ -54,7 +54,7 @@ def simulate(seed):
     return result
 
 
-def engineer(daily):
+def engineer(daily, *, inference=False):
     """Cutoff t uses only complete observations through t for all five repositories."""
     dates = calendar(daily.day.min(), daily.day.max())
     # Generate every valid horizon first, then assign partitions by outcome dates.
@@ -65,7 +65,7 @@ def engineer(daily):
         if not data.day.equals(dates.day):
             raise ValueError(f"Incomplete or duplicate daily history for {repo}")
         base = dates.join(data[[*METRICS, "contributors"]])
-        activity = activity_features(base)
+        activity = activity_features(base, inference=inference)
         scale = (data.commits.rolling(56).sum() / 8).clip(lower=1)
         new = {"weekly_scale": scale}
         for col in ("commits", "additions", "deletions", "contributors"):

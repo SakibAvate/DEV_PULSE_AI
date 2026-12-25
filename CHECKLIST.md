@@ -116,7 +116,15 @@
 - [x] Verify classifier and regressor replay, report contents and the VS Code verification command.
 - [x] Pass all 64 tests. Document the top-five ranking advantage and weaker overall accuracy than the historical weekly rule.
 
+### Module 6.6. ML dashboard integration
+
+- [x] Receive permission to integrate the five fitted models without training.
+- [x] Score synthetic activity and file history through the latest complete snapshot day.
+- [x] Add forecast comparisons, anomaly evidence, file rankings and model evaluation.
+- [x] Show live Git coverage separately from synthetic model results.
+- [x] Verify the browser, model replay and local startup. Pass all 71 tests and document the VS Code workflow.
+
 ## Approval gates
 
-- Ask before every new model fit and before starting Module 6.6. LLM and RAG work belongs to Module 7.
+- Ask before starting Module 7 or training any new model.
 - Ask first if work requires external services, unfamiliar downloads, sensitive credentials, untrusted code execution, changes outside this project, system installations, administrator access, deleting important files, or publishing code.

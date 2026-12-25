@@ -24,6 +24,23 @@
       }
     },
     {
+      "name": "DevPulse: Debug ML dashboard",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "module": "devpulse.server",
+      "args": ["--port", "8766"],
+      "cwd": "${workspaceFolder}",
+      "console": "integratedTerminal",
+      "justMyCode": true,
+      "redirectOutput": true,
+      "serverReadyAction": {
+        "pattern": "DevPulse listening at (http://127\\.0\\.0\\.1:[0-9]+)",
+        "uriFormat": "%s/?view=ml",
+        "action": "openExternally"
+      }
+    },
+    {
       "name": "DevPulse: Debug tests",
       "type": "debugpy",
       "request": "launch",

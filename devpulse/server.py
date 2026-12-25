@@ -7,6 +7,7 @@ import json
 import socket
 import sqlite3
 import time
+from datetime import UTC, datetime
 from contextlib import closing
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
@@ -30,6 +31,8 @@ ASSETS = {
     "/live.css": ("live.css", "text/css; charset=utf-8"),
     "/insights.js": ("insights.js", "text/javascript; charset=utf-8"),
     "/insights.css": ("insights.css", "text/css; charset=utf-8"),
+    "/ml.js": ("ml.js", "text/javascript; charset=utf-8"),
+    "/ml.css": ("ml.css", "text/css; charset=utf-8"),
     "/pulse.svg": ("pulse.svg", "image/svg+xml"),
 }
 
@@ -133,6 +136,19 @@ class RequestHandler(BaseHTTPRequestHandler):
                 self.json(403, {"error": "Use the local dashboard address."})
                 return
             url = urlsplit(self.path)
+            if url.path == "/api/ml":
+                from .ml.dashboard import report as model_report
+                filters = parse_qs(url.query, keep_blank_values=True, strict_parsing=True, max_num_fields=1)
+                if set(filters) - {"repo"}:
+                    raise ValueError("Only a synthetic repository can be selected.")
+                self.json(*model_report(filters.get("repo", ["core-api"])[0]))
+                return
+            if url.path == "/api/ml/coverage":
+                from .ml.__main__ import git_coverage
+                if url.query:
+                    raise ValueError("Choose the local Git source when starting DevPulse.")
+                self.json(200, git_coverage(datetime.now(UTC).date(), self.server.live.root))
+                return
             if url.path in ("/api/git", "/api/git.csv", "/api/insights"):
                 self.live_report(url)
                 return

@@ -8,11 +8,13 @@
   <link rel="stylesheet" href="/app.css">
   <link rel="stylesheet" href="/live.css">
   <link rel="stylesheet" href="/insights.css">
+  <link rel="stylesheet" href="/ml.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
   <svg class="icons" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
     <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-pulse" viewBox="0 0 24 24"><path d="M2 12h5l3-9 4 18 3-9h5"/></symbol>
     <symbol id="i-review" viewBox="0 0 24 24"><path d="M8 20l-5 2V5a2 2 0 012-2h14a2 2 0 012 2v12a2 2 0 01-2 2H8zM8 11l3 3 5-6"/></symbol>
     <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M7 13C9 6 15 2 22 2c0 7-4 13-11 15zM7 13l-5-1 4-5 5 .1M11 17l1 5 5-4v-5M7 17c0 3-1 4-5 5 1-4 2-5 5-5z"/><circle cx="15.5" cy="8.5" r="1.7"/></symbol>
     <symbol id="i-database" viewBox="0 0 24 24"><ellipse cx="12" cy="5" rx="8" ry="3"/><path d="M4 5v14c0 4 16 4 16 0V5M4 12c0 4 16 4 16 0"/></symbol>
@@ -37,6 +39,7 @@
       <nav aria-label="Dashboard">
         <a id="open-git" href="/?view=git"><svg class="icon"><use href="#i-commits"/></svg>Live Git</a>
         <a id="open-insights" href="/?view=insights"><svg class="icon"><use href="#i-review"/></svg>Insights</a>
+        <a id="open-ml" href="/?view=ml"><svg class="icon"><use href="#i-pulse"/></svg>ML dashboard</a>
         <a data-view="overview" href="/"><svg class="icon"><use href="#i-grid"/></svg>Overview</a>
         <a data-view="reviews" href="/?view=reviews"><svg class="icon"><use href="#i-review"/></svg>Code reviews</a>
         <a data-view="deployments" href="/?view=deployments"><svg class="icon"><use href="#i-rocket"/></svg>Deployments</a>

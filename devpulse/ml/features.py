@@ -54,7 +54,7 @@ def supervised(frame, target_columns):
     return result.astype({col: "int64" for col in target_columns})
 
 
-def activity_features(daily):
+def activity_features(daily, *, inference=False):
     frame = daily.copy()
     for n in (7, LOOKBACK):
         for col in COUNTS:
@@ -62,6 +62,8 @@ def activity_features(daily):
     for col, name in (("commits", "commit_delta_7d"), ("churn", "churn_delta_7d")):
         recent = daily[col].rolling(7).sum()
         frame[name] = recent - recent.shift(7)
+    if inference:
+        return frame.iloc[LOOKBACK - 1:]
     for col in ("commits", "additions", "deletions", "churn"):
         frame[f"y_{col}_7d"] = forward_sum(daily[col])
     return supervised(frame, TARGETS["activity"])
@@ -97,7 +99,7 @@ def anomaly_features(daily):
     return pd.concat(variations, ignore_index=True)
 
 
-def file_features(changes, dates):
+def file_features(changes, dates, *, inference=False):
     """Build per-path histories using only files observed on or before each cutoff."""
     frames = []
     for path, group in changes.groupby("path"):
@@ -114,7 +116,10 @@ def file_features(changes, dates):
         # Count each author once across the full window, even on repeated visits.
         touches = pd.crosstab(group.day, group.author).reindex(dates.day, fill_value=0)
         result["authors_30d"] = (touches.rolling(LOOKBACK).sum() > 0).sum(axis=1).to_numpy()
-        result["y_changed_7d"] = (forward_sum(counts.touches) > 0).astype(int)
-        eligible = supervised(result, TARGETS["file_activity"])
+        if inference:
+            eligible = result.iloc[LOOKBACK - 1:]
+        else:
+            result["y_changed_7d"] = (forward_sum(counts.touches) > 0).astype(int)
+            eligible = supervised(result, TARGETS["file_activity"])
         frames.append(eligible[eligible.days_since_change.notna()])
     return pd.concat(frames, ignore_index=True)
