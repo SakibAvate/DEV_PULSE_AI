@@ -2,6 +2,33 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "DevPulse: GitHub dashboard",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": ["-B", "-u", "-m", "devpulse.github_dashboard"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "presentation": {"panel": "dedicated", "reveal": "always", "focus": true},
+      "problemMatcher": []
+    },
+    {
+      "label": "DevPulse: GitHub dashboard with local Qwen",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": ["-B", "-u", "-m", "devpulse.github_dashboard", "--qwen"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "presentation": {"panel": "dedicated", "reveal": "always", "focus": true},
+      "problemMatcher": []
+    },
+    {
+      "label": "DevPulse: GitHub offline demo",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": ["-B", "-u", "-m", "devpulse.github_dashboard", "--demo"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "presentation": {"panel": "dedicated", "reveal": "always", "focus": true},
+      "problemMatcher": []
+    },
+    {
       "label": "DevPulse: Verify GitHub identity (read-only)",
       "type": "process",
       "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",

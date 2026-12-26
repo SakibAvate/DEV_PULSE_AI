@@ -1,5 +1,7 @@
 # Module 7.4.1 · Verify your GitHub identity
 
+To import activity, use the [GitHub dashboard task](github-dashboard.md) instead. It includes this identity check and requires additional read permissions.
+
 This one-time check confirms which GitHub account owns a token. It does not sign Git into a remote, save a session, list repositories, access repository contents or send anything to Qwen.
 
 ## Create a narrowly scoped token
@@ -20,7 +22,7 @@ Open this workspace and choose **Terminal → Run Task → DevPulse: Verify GitH
 
 Only paste at the **Fine-grained GitHub token (hidden)** prompt and press Enter. No characters should appear. If a warning says hidden input is unavailable, stop. Do not paste at the shell prompt. Clear the copied secret from your clipboard and clipboard history.
 
-Confirm that **GitHub identity verified** shows your expected handle. A successful response confirms identity only. GitHub's user endpoint does not certify the configured permission levels or which private repositories are accessible. Review those on GitHub. Repository discovery requires separate approval for Module 7.4.2.
+Confirm that **GitHub identity verified** shows your expected handle. A successful response confirms identity only. GitHub's user endpoint does not certify the configured permission levels or which private repositories are accessible. Review those on GitHub.
 
 The task makes one HTTPS request to `GET https://api.github.com/user` with the token in the authorization header. It follows no redirects and discards the response after reading the identity. The process exits without writing the token or profile to disk. Each run requires a fresh entry.
 

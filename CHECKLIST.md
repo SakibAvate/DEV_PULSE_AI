@@ -176,7 +176,19 @@
 - [x] Document [selected private repositories, public access and revocation](docs/github-auth.md).
 - [x] Pass six isolated authentication tests and all 121 suite tests.
 - [ ] Account owner verifies the expected handle privately in the VS Code terminal.
-- [ ] Obtain approval before Module 7.4.2 repository discovery. Keep GitHub data separate from Qwen.
+- [x] Obtain approval for all of 7.4, selected repository sync and optional local aggregate answers.
+
+### Modules 7.4.2–7.4.8. GitHub dashboard
+
+- [x] 7.4.2. Discover repositories after account confirmation. Add search, visibility filter and selection.
+- [x] 7.4.3. Import default branch commits, PRs, submitted reviews and issues into separate SQLite snapshots.
+- [x] 7.4.4. Compare personal and repository activity, review waits and issue closure times.
+- [x] 7.4.5. Add session-only refresh, pause and recovery from failed sync.
+- [x] 7.4.6. Add the GitHub view, VS Code tasks and an offline demo. Exercise the browser workflow.
+- [x] 7.4.7. Check per-repository coverage without training.
+- [x] 7.4.8. Verify aggregate-only local Qwen answers for three preset questions on demo counts.
+- [ ] Account owner confirms first live sync with the [private setup steps](docs/github-dashboard.md).
+- [ ] Ask before another module, new model training or any publication.
 
 ## Approval gates
 

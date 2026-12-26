@@ -26,6 +26,8 @@ from .storage import DEFAULT_DB, ROOT, metadata, open_readonly
 REPORTS = {"/api/overview": "overview", "/api/reviews": "reviews", "/api/deployments": "deployments"}
 WEB = Path(__file__).parent / "web"
 ASSETS = {
+    "/github.js": ("github.js", "text/javascript; charset=utf-8"),
+    "/github.css": ("github.css", "text/css; charset=utf-8"),
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.css": ("app.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
@@ -151,7 +153,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             self.json(400, {"error": str(error) if type(error) is ValueError else "Invalid JSON."})
 
     def do_POST(self):
-        if self.path not in ("/api/evidence", "/api/ask", "/api/chat", "/api/alerts"):
+        if self.path not in ("/api/evidence", "/api/ask", "/api/chat", "/api/alerts", "/api/github"):
             self.send_error(501)
             return
         # Windows can reset a socket closed with unread request bytes. Consume a
@@ -164,6 +166,23 @@ class RequestHandler(BaseHTTPRequestHandler):
                 raise ValueError("Invalid request size.")
         except (ValueError, TimeoutError):
             self.json(400, {"error": "Invalid request body."})
+            return
+        if self.path == "/api/github":
+            if (not self.local_request() or self.headers.get("X-DevPulse") != "github"
+                    or self.headers.get_content_type() != "application/json"):
+                self.json(403, {"error": "Use the local GitHub dashboard."})
+                return
+            session = getattr(self.server, "github", None)
+            if session is None:
+                self.json(200, {"disconnected": True})
+                return
+            try:
+                data = json.loads(body, object_pairs_hook=unique_fields)
+                self.json(200, session.request(data))
+            except (ValueError, RecursionError, OverflowError):
+                self.json(400, {"error": "Check the selection or reload for the latest snapshot."})
+            except (sqlite3.Error, OSError):
+                self.json(503, {"error": "Local report unavailable. Retry the sync."})
             return
         if self.path in ("/api/evidence", "/api/ask", "/api/chat"):
             if not self.local_request():

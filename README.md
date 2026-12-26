@@ -1,17 +1,20 @@
 # DevPulse AI
 
-DevPulse AI has two data sources. [Live Git](http://127.0.0.1:8765/?view=git) reads a local repository. The [sample dashboard](http://127.0.0.1:8765/) uses fictional activity for reviews, deployments, and Git trends. Both use Python 3.12, SQLite and a modern browser. Live Git also requires Git on PATH. No pip packages, external services, credentials or AI model are needed.
+DevPulse AI supports [selected GitHub repositories](docs/github-dashboard.md), [Live Git](http://127.0.0.1:8765/?view=git) for a local working tree and a [sample dashboard](http://127.0.0.1:8765/) with fictional activity. The GitHub task requires a read-only fine-grained token. The offline demo, local Git and sample reports can run without GitHub access.
 
 Open [Ask DevPulse](http://127.0.0.1:8769/?view=chat) to explore synthetic engineering and ML reports with local Qwen. Ask **How did first review time change?** and select a citation to check its dates and source. The [chat guide](docs/assistant-api.md) explains follow-ups, [report evidence](docs/evidence-api.md) and the limits of the answers.
 
 ## Run, debug and monitor in VS Code on Windows
 
-For GitHub authentication, follow the [read-only identity check](docs/github-auth.md). This optional terminal task is independent of the local Git dashboard and synthetic chat.
+For real account activity, follow the [GitHub dashboard walkthrough](docs/github-dashboard.md). The optional [identity check](docs/github-auth.md) verifies your account once and exits.
 
 Open the project folder containing `.vscode` and `.venv`. The tasks call the workspace Python executable directly. The Python and Python Debugger extensions enable test discovery and F5 debugging.
 
 | Goal | Action | Dashboard |
 | --- | --- | --- |
+| Sync selected GitHub repositories | **Terminal → Run Task → DevPulse: GitHub dashboard** | [GitHub on port 8770](http://127.0.0.1:8770/?view=github) |
+| Answer preset GitHub questions with local Qwen | **DevPulse: GitHub dashboard with local Qwen** | [Same port 8770](http://127.0.0.1:8770/?view=github) |
+| Explore the GitHub dashboard offline | **DevPulse: GitHub offline demo** | [Demo on port 8771](http://127.0.0.1:8771/?view=github) |
 | Chat with local Qwen | Choose **Terminal → Run Task → DevPulse: Run local Qwen (synthetic only)** and wait for the chat link | [Ask DevPulse on port 8769](http://127.0.0.1:8769/?view=chat) |
 | Preview chat with simulated answers | Press **Ctrl+Shift+B** | [Simulation on port 8767](http://127.0.0.1:8767/?view=chat) |
 | Check the running server | Open Live Git. If stopped, choose **Terminal → Run Task → DevPulse: Run dashboard** | [Port 8765](http://127.0.0.1:8765/?view=git) |

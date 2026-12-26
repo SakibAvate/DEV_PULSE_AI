@@ -10,6 +10,7 @@
   <link rel="stylesheet" href="/insights.css">
   <link rel="stylesheet" href="/ml.css">
   <link rel="stylesheet" href="/chat.css">
+  <link rel="stylesheet" href="/github.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -42,6 +43,7 @@
     <div class="container bar">
       <a class="brand" href="/" aria-label="DevPulse AI home"><img src="/pulse.svg" alt="" width="34" height="34">DevPulse<span>AI</span></a>
       <nav aria-label="Dashboard">
+        <a id="open-github" href="/?view=github"><svg class="icon"><use href="#i-repo"/></svg>GitHub</a>
         <a id="open-chat" href="/?view=chat"><svg class="icon"><use href="#i-chat"/></svg>Ask DevPulse</a>
         <a id="open-git" href="/?view=git"><svg class="icon"><use href="#i-commits"/></svg>Live Git</a>
         <a id="open-insights" href="/?view=insights"><svg class="icon"><use href="#i-review"/></svg>Insights</a>
@@ -91,7 +93,7 @@
   <dialog aria-labelledby="about-title">
     <form method="dialog"><button class="square" aria-label="Close"><svg class="icon"><use href="#i-close"/></svg></button></form>
     <h2 id="about-title">About this dashboard</h2>
-    <p>All activity is synthetic. The database contains 210 days of simulated work across five repositories. No live Git account is connected.</p>
+    <p>The sample dashboard contains 210 days of simulated work across five repositories. GitHub and Live Git use separate data sources.</p>
     <p>Dates are in UTC and end on the last day in this snapshot. Percentage changes compare the selected range with the preceding range of equal length.</p>
     <h3>How to read the metrics</h3>
     <p>Commits and merged pull requests count on the day they happen. Median review time measures the wait from opening to first review, grouped by review date. Unreviewed requests are excluded.</p>

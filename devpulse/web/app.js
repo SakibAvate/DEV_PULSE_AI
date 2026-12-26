@@ -250,7 +250,12 @@ async function load() {
 }
 watchDevelopment();
 const mode = new URLSearchParams(location.search).get("view");
-if (mode === "chat") {
+if (mode === "github") {
+  import("./github.js").then(({startGithub}) => startGithub(escapeHTML)).catch(() => {
+    content.removeAttribute("aria-busy");
+    content.textContent = "Unable to start GitHub dashboard. Check the VS Code task and reload.";
+  });
+} else if (mode === "chat") {
   import("./chat.js").then(({startChat}) => startChat({safe: escapeHTML, icon})).catch(() => {
     content.removeAttribute("aria-busy");
     content.textContent = "Unable to start Ask DevPulse. Reload the page to retry.";
