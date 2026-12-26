@@ -1,4 +1,4 @@
-"""Run a session-only GitHub dashboard on loopback. No saved GitHub token."""
+"""Run the GitHub dashboard on loopback with optional Windows sign-in."""
 import argparse
 from contextlib import ExitStack
 from datetime import timedelta
@@ -6,7 +6,8 @@ import getpass
 from threading import Thread
 
 from .assistant import Adapter
-from .github_auth import AuthError, prompt_token
+from .github_auth import AuthError
+from .github_vault import choose_token, forget, remember
 from .github_session import Session
 from .github_source import GitHub
 from .server import create_server
@@ -21,9 +22,15 @@ class Demo:
                 for i, (name, lang) in enumerate([("orbit-api", "Python"), ("studio", "TypeScript"),
                                                  ("mobile", "Kotlin")], 1)}
 
-    def snapshot(self, repo, now):
+    def delivery(self, repo, now, history):
+        return {kind: [dict(day=(now.date()-timedelta(days=i)).isoformat(),
+                          state="failure" if i % 17 == 0 else "success")
+                       for i in range(repo["id"], history+1, step)]
+                for kind, step in (("runs", 2), ("deployments", 5))}
+
+    def snapshot(self, repo, now, history=180):
         rows = []
-        for day in range(181):
+        for day in range(history+1):
             n = day * 17 + repo["id"] * 3
             if n % 7 < 2:
                 continue
@@ -31,7 +38,7 @@ class Demo:
             for j in range(n % 6):
                 rows.append(dict(day=stamp, mine=(n+j) % 3 != 0, kind="commits"))
             if n % 4 == 0:
-                rows.append(dict(day=stamp, mine=True, kind="pulls", merged=n % 5 != 0, wait=30+n%180))
+                rows.append(dict(day=stamp, mine=True, kind="pulls", number=day+1, merged=n % 5 != 0, wait=30+n%180))
                 rows.append(dict(day=stamp, mine=False, kind="reviews"))
             if n % 3 == 0:
                 rows.append(dict(day=stamp, mine=True, kind="reviews"))
@@ -44,7 +51,10 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--demo", action="store_true")
     parser.add_argument("--qwen", action="store_true")
+    parser.add_argument("--forget-token", action="store_true")
     args = parser.parse_args()
+    if args.forget_token:
+        return forget()
     port = 8771 if args.demo else 8770
     path = ROOT / "data" / ("github-demo.sqlite3" if args.demo else "github.sqlite3")
     with ExitStack() as stack:
@@ -61,10 +71,14 @@ def main():
             source = Demo()
         else:
             print("Use a fine-grained token with read-only Metadata, Contents, Pull requests and Issues.")
-            source = GitHub(prompt_token())
+            token, can_save = choose_token()
+            source = GitHub(token)
             print(f"Authenticated as @{source.login}.")
             if input("List available repository names for this account? [y/N] ").strip().lower() not in ("y", "yes"):
                 return
+            if can_save and input("Save or replace encrypted token for this Windows user? [y/N] ").strip().lower() == "y":
+                remember(token)
+            del token
         session = server.github = Session(source, path, adapter)
         stack.callback(session.stopped.set)
         Thread(target=session.schedule, daemon=True).start()

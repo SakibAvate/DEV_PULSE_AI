@@ -13,3 +13,4 @@ __pycache__/
 *.log
 /data/ml/
 /data/llm/
+/data/*.dpapi

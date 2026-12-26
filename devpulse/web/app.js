@@ -250,6 +250,20 @@ async function load() {
 }
 watchDevelopment();
 const mode = new URLSearchParams(location.search).get("view");
+const section = new URLSearchParams(location.search).get("tab") || "overview";
+const localGit = mode === "git" || mode === "insights";
+const dataset = document.createElement("select");
+dataset.id = "dataset";
+dataset.setAttribute("aria-label","Dashboard data source");
+dataset.append(new Option("GitHub","github"),new Option("Synthetic","sample"),new Option("Local Git","git"));
+dataset.value = mode==="github" ? "github" : localGit ? "git" : "sample";
+$(".utilities").prepend(dataset);
+dataset.onchange = () => {
+  const page = mode === "github" ? section : mode || "overview";
+  if (dataset.value === "github") location.assign("/?view=github&tab="+encodeURIComponent(page));
+  else if (dataset.value === "git") location.assign("/?view="+(page==="insights"?"insights":"git"));
+  else location.assign("/?view="+(["reviews","deployments","chat","ml"].includes(page)?page:"overview"));
+};
 if (mode === "github") {
   import("./github.js").then(({startGithub}) => startGithub(escapeHTML)).catch(() => {
     content.removeAttribute("aria-busy");

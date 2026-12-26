@@ -6,6 +6,8 @@ Open [Ask DevPulse](http://127.0.0.1:8769/?view=chat) to explore synthetic engin
 
 ## Run, debug and monitor in VS Code on Windows
 
+For Module 7.5, restart the GitHub task and open [GitHub activity](http://127.0.0.1:8770/?view=github). After confirming your account, choose **Open saved report** or sync a new selection. The header selects GitHub, synthetic reports or local Git. In GitHub mode the main report links share the selected repository, contributor scope and dates. See [sign-in, optional delivery permissions, chat and alerts](docs/github-dashboard.md).
+
 For real account activity, follow the [GitHub dashboard walkthrough](docs/github-dashboard.md). The optional [identity check](docs/github-auth.md) verifies your account once and exits.
 
 Open the project folder containing `.vscode` and `.venv`. The tasks call the workspace Python executable directly. The Python and Python Debugger extensions enable test discovery and F5 debugging.

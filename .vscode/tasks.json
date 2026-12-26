@@ -2,6 +2,15 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "DevPulse: Forget saved GitHub token",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": ["-B", "-m", "devpulse.github_dashboard", "--forget-token"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "presentation": {"panel": "dedicated", "reveal": "always", "focus": true},
+      "problemMatcher": []
+    },
+    {
       "label": "DevPulse: GitHub dashboard",
       "type": "process",
       "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",

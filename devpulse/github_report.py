@@ -45,10 +45,11 @@ def build_report(records, stamp, days, mine, repo):
             continue
         rows = [e for e in events if (not mine or e["mine"]) and e["day"] >= previous.isoformat()]
         recent = [e for e in rows if e["day"] >= start.isoformat()]
-        prior.extend(e for e in rows if e["day"] < start.isoformat())
+        earlier = [e for e in rows if e["day"] < start.isoformat()]
+        prior.extend(earlier)
         current.extend(recent)
         daily.update(e["day"] for e in recent)
-        breakdown.append(dict(id=key, count=len(recent), metrics=summarize(recent),
+        breakdown.append(dict(id=key, count=len(recent), metrics=summarize(recent), previous=summarize(earlier),
                               coverage=readiness(events, end.isoformat())))
     dates = [(start + timedelta(days=i)).isoformat() for i in range(days)]
     return dict(start=dates[0], end=dates[-1], previous_start=previous.isoformat(),
@@ -60,16 +61,20 @@ def build_report(records, stamp, days, mine, repo):
 
 def answer(report, question, adapter):
     keys = {"volume": ["commits", "pulls", "reviews", "issues"],
-            "delivery": ["merged", "pulls"], "consistency": ["active"]}[question]
+            "delivery": ["merged", "pulls"], "consistency": ["active"]}.get(question, [question])
+    labels = report.get("labels", LABELS)
     now, before = report["current"], report["previous"]
     facts = [dict(metric=k, current=now[k], previous=before[k], change=now[k]-before[k]) for k in keys]
     if question == "volume":
         facts.sort(key=lambda f: -abs(f["change"]))
     best = facts[0]
     mode = "Verified calculation"
-    if adapter:
+    # Timing medians stay in Python. Only approved integer counters reach the model.
+    counters = set(LABELS) | {"closed", "runs", "deployments", "runs_failed", "deployments_failed"}
+    if adapter and set(keys) <= counters and all(type(f[k]) is int for f in facts for k in ("current", "previous")):
         # Only constants, UTC dates and integer counters leave the report layer.
-        request = dict(stage="answer", source="aggregate", question=QUESTIONS[question],
+        prompt = QUESTIONS.get(question) or ("Compare " + labels[question])
+        request = dict(stage="answer", source="aggregate", question=prompt,
                        topic="activity counts", start=report["start"], end=report["end"],
                        facts=facts, options=[dict(operation="compare_" + f["metric"]) for f in facts])
         try:
@@ -80,8 +85,10 @@ def answer(report, question, adapter):
                 best, mode = chosen, "Local Qwen · verified"
         except Rejected:
             pass
-    text = (f"{LABELS[best['metric']]} moved from {best['previous']} to {best['current']} "
-            f"({best['change']:+d}).")
+    text = (f"{labels[best['metric']]} changed from {best['previous']} to {best['current']} "
+            f"({best['change']:+g}).")
+    if not best["change"]:
+        text = f"{labels[best['metric']]} stayed at {best['current']}."
     if question == "volume" and not best["change"]:
         text = "All four activity counts are unchanged."
     if question == "delivery":

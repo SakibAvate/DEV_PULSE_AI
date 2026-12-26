@@ -175,7 +175,7 @@
 - [x] Add a hidden, one-time VS Code token prompt and fixed GitHub identity request.
 - [x] Document [selected private repositories, public access and revocation](docs/github-auth.md).
 - [x] Pass six isolated authentication tests and all 121 suite tests.
-- [ ] Account owner verifies the expected handle privately in the VS Code terminal.
+- [x] Account owner confirmed the authenticated GitHub dashboard.
 - [x] Obtain approval for all of 7.4, selected repository sync and optional local aggregate answers.
 
 ### Modules 7.4.2–7.4.8. GitHub dashboard
@@ -187,8 +187,20 @@
 - [x] 7.4.6. Add the GitHub view, VS Code tasks and an offline demo. Exercise the browser workflow.
 - [x] 7.4.7. Check per-repository coverage without training.
 - [x] 7.4.8. Verify aggregate-only local Qwen answers for three preset questions on demo counts.
-- [ ] Account owner confirms first live sync with the [private setup steps](docs/github-dashboard.md).
+- [x] Account owner confirmed the first live sync. Verified saved totals against the dashboard and checked ML coverage.
 - [ ] Ask before another module, new model training or any publication.
+
+### Modules 7.5.1–7.5.8. Unified GitHub reporting
+
+- [x] Add source selection and carry filters across GitHub dashboards.
+- [x] Add repository comparisons, PR evidence and submitted review details.
+- [x] Support optional read-only Actions and deployment imports and distinguish missing data from zero.
+- [x] Route typed questions locally, limit Qwen inputs to approved aggregates and verify supporting counts.
+- [x] Add snapshot alerts and per-repository ML coverage gaps. Offer 180, 365 and 730 days of history.
+- [x] Provide opt-in current-user DPAPI storage, a removal task and saved snapshot restore.
+- [x] Read the earlier account snapshot without modifying it. Verify demo reports in the browser, three fictional Qwen questions and all 144 automated tests.
+- [ ] Confirm the updated dashboard after private sign-in and optional delivery sync.
+- [ ] Obtain separate approval before Module 8, any new model training or publishing.
 
 ## Approval gates
 

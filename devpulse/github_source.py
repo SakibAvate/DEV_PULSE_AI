@@ -44,12 +44,58 @@ class GitHub:
             repos[key] = dict(id=key, name=name, private=r["private"], language=r["language"])
         return repos
 
-    def snapshot(self, repo, now):
+    def delivery(self, repo, now, history):
+        """No logs, environment names, links or payloads enter the local snapshot."""
+        start = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=history)
+        base = "/repos/" + repo["name"]
+
+        def collect(runs):
+            rows = {}
+            resource = "/actions/runs" if runs else "/deployments"
+            for page in range(1, 101):
+                data = self.get(f"{base}{resource}?per_page=100&page={page}")
+                items = data["workflow_runs"] if runs else data
+                if not isinstance(items, list):
+                    raise ValueError
+                for item in items:
+                    created = timestamp(item["created_at"])
+                    if created > now:
+                        continue
+                    if created < start:
+                        continue
+                    key = item["id"]
+                    if type(key) is not int or key < 1:
+                        raise ValueError
+                    if runs:
+                        state = item["conclusion"]
+                    else:
+                        states = self.get(f"{base}/deployments/{key}/statuses?per_page=1")
+                        if not isinstance(states, list):
+                            raise ValueError
+                        state = states[0]["state"] if states else None
+                    if state in ("failure", "error", "timed_out", "startup_failure"):
+                        state = "failure"
+                    elif state != "success":
+                        state = "other"
+                    rows[key] = dict(day=created.date().isoformat(), state=state)
+                if len(items) < 100 or all(timestamp(i["created_at"]) < start for i in items):
+                    return sorted(rows.values(), key=lambda e: e["day"], reverse=True)
+            raise AuthError("Delivery pagination limit reached.")
+
+        result = {}
+        for kind in ("runs", "deployments"):
+            try:
+                result[kind] = collect(kind == "runs")
+            except (AuthError, ValueError, KeyError, TypeError):
+                result[kind] = None
+        return result
+
+    def snapshot(self, repo, now, history=180):
         base = "/repos/" + repo["name"]
         meta = self.get(base)
         if meta["id"] != repo["id"] or meta["private"] != repo["private"]:
             raise AuthError("Repository identity or visibility changed. Reconnect to GitHub.")
-        start = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=180)
+        start = now.replace(hour=0, minute=0, second=0, microsecond=0) - timedelta(days=history)
         events = {}
 
         def add(kind, key, dt, actor, **values):
@@ -88,10 +134,11 @@ class GitHub:
                     submitted = timestamp(review["submitted_at"])
                     if not created <= submitted <= now:
                         continue
-                    add("reviews", review["id"], submitted, review["user"])
+                    add("reviews", review["id"], submitted, review["user"], number=number)
                     if review["user"] and row["user"] and review["user"]["id"] != row["user"]["id"]:
                         waits.append((submitted - created).total_seconds()/60)
                 merged = bool(row["merged_at"] and timestamp(row["merged_at"]) <= now)
-                add("pulls", row["id"], created, row["user"], merged=merged,
+                add("pulls", row["id"], created, row["user"], merged=merged, number=number,
+                    closed=bool(row.get("closed_at") and timestamp(row["closed_at"]) <= now),
                     wait=min(waits, default=None))
         return list(events.values())
