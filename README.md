@@ -6,6 +6,8 @@ Open [Ask DevPulse](http://127.0.0.1:8769/?view=chat) to explore synthetic engin
 
 ## Run, debug and monitor in VS Code on Windows
 
+For GitHub authentication, follow the [read-only identity check](docs/github-auth.md). This optional terminal task is independent of the local Git dashboard and synthetic chat.
+
 Open the project folder containing `.vscode` and `.venv`. The tasks call the workspace Python executable directly. The Python and Python Debugger extensions enable test discovery and F5 debugging.
 
 | Goal | Action | Dashboard |

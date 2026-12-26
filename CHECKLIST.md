@@ -170,6 +170,14 @@
 - [x] Check JavaScript syntax and pass all 115 Python tests. Document the [VS Code walkthrough](docs/assistant-api.md).
 - [ ] Obtain approval before another module, live Git integration with chat or new model training.
 
+### Module 7.4.1. Read-only GitHub authentication
+
+- [x] Add a hidden, one-time VS Code token prompt and fixed GitHub identity request.
+- [x] Document [selected private repositories, public access and revocation](docs/github-auth.md).
+- [x] Pass six isolated authentication tests and all 121 suite tests.
+- [ ] Account owner verifies the expected handle privately in the VS Code terminal.
+- [ ] Obtain approval before Module 7.4.2 repository discovery. Keep GitHub data separate from Qwen.
+
 ## Approval gates
 
 - Ask before implementing each Module 7 stage, starting another module or training any new model.
