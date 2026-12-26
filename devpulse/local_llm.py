@@ -39,6 +39,7 @@ TOPIC_HELP = {
     "anomalies": "unusual events in the anomaly test set",
 }
 OPERATION_HELP = {
+    "middle_reviews": "identify the pull requests used to compute median review time",
     "forest_forecast": "numeric estimate from the Random Forest regressor, an ensemble of decision trees",
     "compare_commits": "compare the number of Git commits or check-ins between periods",
     "review_threshold": "count pull requests waiting longer than a first-review time limit",
@@ -125,6 +126,12 @@ class LocalQwen:
     def __init__(self, port, key):
         self.port = port
         self._key = key
+
+    def ready(self):
+        try:
+            return self._call("/v1/models", 1)[0] == 200
+        except (OSError, HTTPException, Rejected):
+            return False
 
     def _call(self, path, timeout, payload=None, authenticated=True):
         headers = {"Content-Type": "application/json"}

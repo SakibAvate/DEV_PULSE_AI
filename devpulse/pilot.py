@@ -2,6 +2,8 @@
 
 import argparse
 import ctypes
+from contextlib import closing
+from http.client import HTTPConnection, HTTPException
 import json
 import math
 import os
@@ -267,16 +269,36 @@ def challenge(adapter, server):
     return outcomes
 
 
+def already_serving(port):
+    """Recognize a running dashboard before allocating another copy of Qwen."""
+    try:
+        with closing(HTTPConnection("127.0.0.1", port, timeout=3)) as conn:
+            conn.request("GET", "/api/chat/status")
+            response = conn.getresponse()
+            if response.status == 200 and json.loads(response.read(512)) == {"mode": "local", "ready": True}:
+                return True
+    except ConnectionRefusedError:
+        return False
+    except (OSError, HTTPException, ValueError):
+        pass
+    raise RuntimeError(f"Port {port} is busy or the existing model is unavailable.")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("mode", choices=("benchmark", "serve"))
     parser.add_argument("--port", type=int, default=8769)
     args = parser.parse_args()
+    url = f"http://127.0.0.1:{args.port}/?view=chat"
+    if args.mode == "serve" and already_serving(args.port):
+        print(f"Local Qwen is already running. Open {url}")
+        return
     if args.mode == "benchmark":
         resources = Resources()
         resources.sample()
         monitor = threading.Thread(target=resources.run, daemon=True)
         monitor.start()
+    print("Checking the local files and loading Qwen. Wait for the ready message.", flush=True)
     started = time.perf_counter()
     with runtime() as model:
         startup = round(time.perf_counter() - started, 2)
@@ -284,7 +306,7 @@ def main():
         if args.mode == "serve":
             with create_server(port=args.port) as server:
                 server.assistant = Adapter(model, sources=("sample", "ml"))
-                print(f"Local Qwen for synthetic reports only at http://127.0.0.1:{server.server_port}/api/ask",
+                print(f"Ask DevPulse with local Qwen at http://127.0.0.1:{server.server_port}/?view=chat",
                       flush=True)
                 server.serve_forever()
         else:

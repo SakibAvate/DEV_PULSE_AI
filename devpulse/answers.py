@@ -62,6 +62,11 @@ def choices(packet):
         if "pr" in facts:
             row = value("pr")
             add("review_pr", ["pr"], f"PR #{row['pr']} waited {row['minutes']:g} minutes for its first review.")
+        middle = value("current.middle_reviews")
+        if middle and value("current.review_minutes") is not None:
+            waits = " and ".join(f"PR #{r['pr']} ({r['minutes']:g} minutes)" for r in middle)
+            add("middle_reviews", ["current.middle_reviews", "current.review_minutes"],
+                f"The median of {value('current.review_minutes'):g} minutes comes from {waits}.")
     elif topic == "activity":
         for field, label in (("commits", "Commit count"), ("additions", "Lines added"),
                              ("deletions", "Lines deleted"), ("merged", "Merged PRs"),

@@ -1,6 +1,6 @@
-# Ask DevPulse · Module 7.2
+# Ask DevPulse · Modules 7.2 and 7.3
 
-The Python question endpoint uses the [Module 7.1 evidence packets](evidence-api.md). It returns JSON, with report selectors and local links for the cited facts. See the [synthetic evaluation results](module-7-2-results.md) for measured performance and limitations. The visual chat panel is a separate Module 7.3 decision.
+The dashboard uses the [Module 7.1 evidence packets](evidence-api.md). Qwen can select a supported answer from the available choices. Python checks the evidence again and supplies the values and citations. An ambiguous question can prompt a topic choice. If an answer cannot be validated, DevPulse can show verified facts instead. See the [synthetic evaluation results](module-7-2-results.md) for measured performance and limitations.
 
 ## Running it in VS Code
 
@@ -14,7 +14,19 @@ Open the project folder. Pick one mode at a time to avoid competing for GPU memo
 
 The two local tasks require the approved artifacts on this computer. No application task downloads files. The default server stays in simulation even if the weights are present. A separate checkout needs its own approved local artifacts.
 
-### PowerShell example
+### Check the chat live
+
+1. Start the local Qwen task above or run `.\.venv\Scripts\python.exe -u -m devpulse.pilot serve` from the workspace terminal. The file checks and startup can take over a minute. Wait for the chat link before opening the page. If the server is already running, use the link it prints.
+2. Open [Ask DevPulse](http://127.0.0.1:8769/?view=chat) and look for **Qwen3 4B · Local**. [Simulation](http://127.0.0.1:8767/?view=chat) displays **Simulation · No model**. The server terminal shows requests and the answer shows elapsed time.
+3. With **Engineering reports**, **core-api** and **Last 7 days**, select **How did first review time change?** On the December 22 sample, the median rose from 130 to 352 minutes. Open E2 to check December 9–15 and follow the source link to inspect the report JSON.
+4. Type **How many took over 4 hours?** and press Enter. The same sample shows 21 of 36 PRs, compared with 13 of 39 previously. Try **Which PRs set the median?** for the two middle observations.
+5. Select **ML reports** and ask **Which files are likely to change?** The saved ML results use their own dates. No training runs when you ask a question.
+
+**New chat**, a page reload or changing filters clears the conversation. Use the small close button beside the follow-up topic to keep the transcript and drop its context. Follow-ups can reuse the topic and snapshot. The model does not receive a conversation history. Use explicit names and numeric thresholds for best results.
+
+The dashboard reads `GET /api/chat/status` and sends `POST /api/chat` with a question, string filters and optional context containing only `topic` and `snapshot`. Chat accepts only `sample` and `ml` in every mode. A stale snapshot returns HTTP 409. Refresh the reports and ask again. The Live Git page remains separate from chat.
+
+### PowerShell example for the question API
 
 Use 8767 for simulation or 8769 for an explicitly started Qwen pilot. Keep private details out of questions.
 

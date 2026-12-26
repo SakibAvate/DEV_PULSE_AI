@@ -29,6 +29,8 @@ ASSETS = {
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.css": ("app.css", "text/css; charset=utf-8"),
     "/app.js": ("app.js", "text/javascript; charset=utf-8"),
+    "/chat.js": ("chat.js", "text/javascript; charset=utf-8"),
+    "/chat.css": ("chat.css", "text/css; charset=utf-8"),
     "/charts.js": ("charts.js", "text/javascript; charset=utf-8"),
     "/live.js": ("live.js", "text/javascript; charset=utf-8"),
     "/live.css": ("live.css", "text/css; charset=utf-8"),
@@ -128,7 +130,10 @@ class RequestHandler(BaseHTTPRequestHandler):
                     raise ValueError("Expected a small JSON request.")
                 filters = json.loads(body, object_pairs_hook=unique_fields)
                 if ask:
-                    self.json(200, self.server.assistant.ask(self.server, filters))
+                    if self.path == "/api/chat":
+                        self.json(200, self.server.assistant.chat(self.server, filters))
+                    else:
+                        self.json(200, self.server.assistant.ask(self.server, filters))
                     return
             else:
                 filters = unique_fields(parse_qsl(query, keep_blank_values=True,
@@ -146,7 +151,7 @@ class RequestHandler(BaseHTTPRequestHandler):
             self.json(400, {"error": str(error) if type(error) is ValueError else "Invalid JSON."})
 
     def do_POST(self):
-        if self.path not in ("/api/evidence", "/api/ask", "/api/alerts"):
+        if self.path not in ("/api/evidence", "/api/ask", "/api/chat", "/api/alerts"):
             self.send_error(501)
             return
         # Windows can reset a socket closed with unread request bytes. Consume a
@@ -160,11 +165,11 @@ class RequestHandler(BaseHTTPRequestHandler):
         except (ValueError, TimeoutError):
             self.json(400, {"error": "Invalid request body."})
             return
-        if self.path in ("/api/evidence", "/api/ask"):
+        if self.path in ("/api/evidence", "/api/ask", "/api/chat"):
             if not self.local_request():
                 self.json(403, {"error": "Use the local dashboard address."})
                 return
-            self.evidence(body=body, ask=self.path == "/api/ask")
+            self.evidence(body=body, ask=self.path != "/api/evidence")
             return
         if not self.local_request() or self.headers.get("X-DevPulse") != "review":
             self.json(403, {"error": "Review alerts from the local dashboard."})
@@ -190,6 +195,9 @@ class RequestHandler(BaseHTTPRequestHandler):
                 self.json(403, {"error": "Use the local dashboard address."})
                 return
             url = urlsplit(self.path)
+            if url.path == "/api/chat/status":
+                self.json(200, self.server.assistant.status())
+                return
             if url.path == "/api/evidence":
                 self.evidence(url.query)
                 return

@@ -15,7 +15,7 @@ TOPICS = {
 KEYWORDS = {
     "activity": ("commits", "check ins", "checkins", "commit activity", "git activity", "line changes", "additions",
                  "deletions", "lines added", "lines deleted", "contributors"),
-    "reviews": ("review", "first review", "review time", "wait for feedback", "pull requests", "pr"),
+    "reviews": ("review", "first review", "review time", "wait for feedback", "pull requests", "pr", "prs"),
     "deployments": ("deployment", "delivery", "failure rate", "production attempts"),
     "hotspots": ("changed most", "file changes", "frequent files", "hot files"),
     "alert": ("alerts", "rule", "threshold"),

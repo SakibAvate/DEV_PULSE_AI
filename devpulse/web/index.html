@@ -9,6 +9,7 @@
   <link rel="stylesheet" href="/live.css">
   <link rel="stylesheet" href="/insights.css">
   <link rel="stylesheet" href="/ml.css">
+  <link rel="stylesheet" href="/chat.css">
   <script type="module" src="/app.js"></script>
 </head>
 <body>
@@ -32,11 +33,16 @@
     <symbol id="i-arrow" viewBox="0 0 24 24"><path d="M4 12h16m-6-6 6 6-6 6"/></symbol>
     <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M16 16l5 5"/></symbol>
     <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18L18 6"/></symbol>
+    <symbol id="i-chat" viewBox="0 0 24 24"><path d="M12 3H6a3 3 0 0 0-3 3v15l5-4h10a3 3 0 0 0 3-3v-3M7 10h2l1.5-3 2 6 1.5-3h2M19 2v6M16 5h6"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M5 12h14M12 5v14"/></symbol>
+    <symbol id="i-send" viewBox="0 0 24 24"><path d="M12 19V5m-7 7 7-7 7 7"/></symbol>
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="m7 12 3 3 7-7"/><circle cx="12" cy="12" r="9"/></symbol>
   </svg>
   <header>
     <div class="container bar">
       <a class="brand" href="/" aria-label="DevPulse AI home"><img src="/pulse.svg" alt="" width="34" height="34">DevPulse<span>AI</span></a>
       <nav aria-label="Dashboard">
+        <a id="open-chat" href="/?view=chat"><svg class="icon"><use href="#i-chat"/></svg>Ask DevPulse</a>
         <a id="open-git" href="/?view=git"><svg class="icon"><use href="#i-commits"/></svg>Live Git</a>
         <a id="open-insights" href="/?view=insights"><svg class="icon"><use href="#i-review"/></svg>Insights</a>
         <a id="open-ml" href="/?view=ml"><svg class="icon"><use href="#i-pulse"/></svg>ML dashboard</a>

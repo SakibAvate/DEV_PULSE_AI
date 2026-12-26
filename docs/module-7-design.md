@@ -1,10 +1,10 @@
 # Module 7 design · Ask DevPulse
 
-The [local evidence API](evidence-api.md) and [question API](assistant-api.md) implement Modules 7.1 and 7.2. The [Module 7.2 plan](module-7-2-plan.md) records the model selection and proposed targets. The chat interface, connecting a model to live data and any training require separate approval.
+The [local evidence API](evidence-api.md) and [question API and chat](assistant-api.md) implement Modules 7.1 through 7.3. The [Module 7.2 plan](module-7-2-plan.md) records the model selection and proposed targets. Connecting a model to live data and any training require separate approval.
 
-## What a user would see
+## What a user sees
 
-An **Ask DevPulse** panel would open beside the current dashboard. It would show the data source, repository, UTC dates and last refresh above the question. Answers would put the main finding first, with clickable evidence beside each claim. Opening a citation would show the original value, how it was calculated and a link to the matching report.
+The **Ask DevPulse** dashboard shows a conversation and a report snapshot. Users choose a synthetic report type, repository and, for engineering reports, a date range. Opening a citation shows its value, reporting period, retrieval time and link to the source report.
 
 ### Worked example from the saved sample
 

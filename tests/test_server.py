@@ -65,8 +65,11 @@ class ServerTests(unittest.TestCase):
         home = self.request("/?days=7&repo=mobile").decode()
         self.assertIn("Engineering overview", home)
         self.assertIn("Synthetic data", home)
+        self.assertIn("Ask DevPulse", home)
+        self.assertEqual(json.loads(self.request("/api/chat/status")), {"mode":"simulated","ready":True})
+        self.request("/api/chat", 404)
         for asset in ["/app.js", "/app.css", "/pulse.svg", "/charts.js", "/live.js", "/live.css",
-                      "/insights.js", "/insights.css"]:
+                      "/insights.js", "/insights.css", "/chat.js", "/chat.css"]:
             self.assertGreater(len(self.request(asset)), 100)
         self.request("/../devpulse/seed.py", 404)
         self.request("/.git/config", 404)

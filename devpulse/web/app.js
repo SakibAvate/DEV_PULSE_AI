@@ -229,6 +229,7 @@ async function load() {
     $("#export").href = "/api/overview.csv?" + filters;
     $("#open-git").href = "/?view=git&days=" + data.days;
     $("#open-insights").href = "/?view=insights&days=" + data.days;
+    $("#open-chat").href = viewLink("chat");
     for (const a of $$("nav a[data-view]")) {
       a.href = viewLink(a.dataset.view);
       if (view === a.dataset.view) a.setAttribute("aria-current", "page");
@@ -249,7 +250,12 @@ async function load() {
 }
 watchDevelopment();
 const mode = new URLSearchParams(location.search).get("view");
-if (mode === "ml") {
+if (mode === "chat") {
+  import("./chat.js").then(({startChat}) => startChat({safe: escapeHTML, icon})).catch(() => {
+    content.removeAttribute("aria-busy");
+    content.textContent = "Unable to start Ask DevPulse. Reload the page to retry.";
+  });
+} else if (mode === "ml") {
   import("./ml.js").then(({startML}) => startML({safe: escapeHTML, icon})).catch(() => {
     content.removeAttribute("aria-busy");
     content.textContent = "Unable to start the ML dashboard. Reload this page to retry.";

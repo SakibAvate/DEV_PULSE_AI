@@ -229,6 +229,7 @@ export function startML({safe, icon}) {
         data = result;
         repo.replaceChildren(...data.repositories.map(r => new Option(r,r)));
         repo.value = data.repo;
+        $("#open-chat").href = "/?" + new URLSearchParams({view: "chat", source: "ml", repo: data.repo});
         $("#range").textContent = `5 models · Synthetic history through ${dateText(data.snapshot,true)}`;
         exportCSV();
         if (tab === "performance") performance(); else predictions();

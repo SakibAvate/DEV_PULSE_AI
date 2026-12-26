@@ -45,7 +45,8 @@ def focus(question, filters, options):
     if topic == "reviews" and "pr" in filters:
         return [o for o in options if o.operation == "review_pr"]
     rules = {
-        "reviews": [(r"over \d|more than|threshold|over four", "review_threshold"),
+        "reviews": [(r"middle|which .*median", "middle_reviews"),
+                    (r"over \d|more than|threshold|over four", "review_threshold"),
                     (r"median|slower|faster", "compare_review_minutes")],
         "deployments": [(r"failure rate|percent", "failure_rate"), (r"fail", "compare_failed")],
         "activity": [(r"addition|added", "compare_additions"), (r"deletion|deleted", "compare_deletions"),
@@ -133,6 +134,37 @@ class Adapter:
         if reply not in request["options"]:
             raise Rejected
         return reply
+
+    def status(self):
+        if self.provider is None:
+            return {"mode": "disabled", "ready": False}
+        if isinstance(self.provider, Simulated):
+            return {"mode": "simulated", "ready": True}
+        return {"mode": "local", "ready": self.provider.ready()}
+
+    def chat(self, server, body):
+        """The dashboard chat never accepts Git filters, even in simulation."""
+        if not isinstance(body, dict):
+            raise ValueError("Provide a question and synthetic report filters.")
+        body = body.copy()
+        context = body.pop("context", None)
+        question, filters = validate(body)
+        source = filters["source"]
+        if source not in ("sample", "ml"):
+            raise ValueError("Chat is limited to synthetic reports.")
+        if context is not None:
+            if (not isinstance(context, dict) or set(context) != {"topic", "snapshot"} or
+                    context["topic"] not in retrieval.TOPICS[source] or
+                    not isinstance(context["snapshot"], str) or
+                    not re.fullmatch("[a-f0-9]{64}", context["snapshot"])):
+                raise ValueError("Invalid follow-up context.")
+            matches = retrieval.matching_topics(question, source)
+            follow_up = re.search(r"^(and |what about |how about |which ones|how many |why |did (they|it) |"
+                                  r"how did (they|it) |what was (it|the median)|compare (them|it))", question, re.I)
+            if (filters.get("topic", context["topic"]) == context["topic"] and
+                    (matches == [context["topic"]] or (not matches and follow_up))):
+                filters.update(context)
+        return self.ask(server, {"question": question, "filters": filters})
 
     def ask(self, server, body):
         question, filters = validate(body)

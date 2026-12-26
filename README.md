@@ -2,7 +2,7 @@
 
 DevPulse AI has two data sources. [Live Git](http://127.0.0.1:8765/?view=git) reads a local repository. The [sample dashboard](http://127.0.0.1:8765/) uses fictional activity for reviews, deployments, and Git trends. Both use Python 3.12, SQLite and a modern browser. Live Git also requires Git on PATH. No pip packages, external services, credentials or AI model are needed.
 
-The [Module 7.1 evidence API](docs/evidence-api.md) retrieves local report facts and citations. The [Module 7.2 question API](docs/assistant-api.md) adds validated answers. Regular tasks simulate model choices. The opt-in local Qwen pilot accepts only synthetic reports.
+Open [Ask DevPulse](http://127.0.0.1:8769/?view=chat) to explore synthetic engineering and ML reports with local Qwen. Ask **How did first review time change?** and select a citation to check its dates and source. The [chat guide](docs/assistant-api.md) explains follow-ups, [report evidence](docs/evidence-api.md) and the limits of the answers.
 
 ## Run, debug and monitor in VS Code on Windows
 
@@ -10,6 +10,8 @@ Open the project folder containing `.vscode` and `.venv`. The tasks call the wor
 
 | Goal | Action | Dashboard |
 | --- | --- | --- |
+| Chat with local Qwen | Choose **Terminal → Run Task → DevPulse: Run local Qwen (synthetic only)** and wait for the chat link | [Ask DevPulse on port 8769](http://127.0.0.1:8769/?view=chat) |
+| Preview chat with simulated answers | Press **Ctrl+Shift+B** | [Simulation on port 8767](http://127.0.0.1:8767/?view=chat) |
 | Check the running server | Open Live Git. If stopped, choose **Terminal → Run Task → DevPulse: Run dashboard** | [Port 8765](http://127.0.0.1:8765/?view=git) |
 | Debug with breakpoints | In **Run and Debug**, select **DevPulse: Debug live Git** and press **F5** | [Port 8766](http://127.0.0.1:8766/?view=git) |
 | Preview edits on save | Press **Ctrl+Shift+B** for **DevPulse: Run with auto-reload** | [Port 8767](http://127.0.0.1:8767/?view=git) |

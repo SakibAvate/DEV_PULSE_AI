@@ -159,7 +159,16 @@
 - [x] Evaluate thirty questions, twelve safeguards and ten new paraphrases. Record the [results and limitations](docs/module-7-2-results.md).
 - [x] Pass all 109 automated tests. Verify the synthetic HTTP endpoint, then stop the local model.
 - [ ] Ask separately before any training, other model, cloud connection or use of live data with Qwen.
-- [ ] Obtain separate approval before Module 7.3 dashboard integration.
+- [x] Obtain separate approval for Module 7.3 dashboard integration.
+
+### Module 7.3. Interactive Ask DevPulse dashboard
+
+- [x] Connect the existing local Qwen model to synthetic engineering and ML reports only.
+- [x] Add suggested prompts, typed follow-ups, report filters, citation details and a reset action.
+- [x] Verify review medians and previous dates, a typed threshold follow-up, ML file results and filter resets in the browser. Check mobile and desktop layouts.
+- [x] Confirm local readiness, existing server detection and rejection of live chat requests.
+- [x] Check JavaScript syntax and pass all 115 Python tests. Document the [VS Code walkthrough](docs/assistant-api.md).
+- [ ] Obtain approval before another module, live Git integration with chat or new model training.
 
 ## Approval gates
 

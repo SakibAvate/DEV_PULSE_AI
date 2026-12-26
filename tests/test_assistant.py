@@ -53,13 +53,13 @@ class AssistantTests(unittest.TestCase):
         cls.addClassCleanup(thread.join)
         cls.addClassCleanup(cls.server.shutdown)
 
-    def post(self, body, status=200, origin=None):
+    def post(self, body, status=200, origin=None, path="/api/ask"):
         with closing(HTTPConnection(*self.server.server_address, timeout=5)) as client:
             headers = {"Content-Type": "application/json"}
             if origin:
                 headers["Origin"] = origin
             raw = body if isinstance(body, str) else json.dumps(body)
-            client.request("POST", "/api/ask", raw, headers)
+            client.request("POST", path, raw, headers)
             response = client.getresponse()
             data = json.loads(response.read())
             self.assertEqual(response.status, status, str(data)[:120])
@@ -67,6 +67,65 @@ class AssistantTests(unittest.TestCase):
             if status != 200:
                 self.assertEqual(set(data), {"error"})
             return data
+
+    def test_chat_reuses_verified_review_scope(self):
+        original = self.post(request(), path="/api/chat")
+        context = dict(topic="reviews", snapshot=original["snapshot"])
+        for text, expected in (("Which PRs set the median?", "PR #2467 (327 minutes)"),
+                               ("How many took over 4 hours?", "21 of 36")):
+            result = self.post(dict(request(text), context=context), path="/api/chat")
+            self.assertIn(expected, result["answer"])
+            self.assertEqual(result["snapshot"], original["snapshot"])
+        switch = self.post(dict(request("Compare commits"), context=context), path="/api/chat")
+        self.assertEqual(switch["scope"]["topic"], "activity")
+        self.assertNotEqual(switch["snapshot"], context["snapshot"])
+
+    def test_chat_typed_threshold_with_review_context(self):
+        first = self.post(request(days="7"), path="/api/chat")
+        context = dict(topic="reviews", snapshot=first["snapshot"])
+        body = request("How many took over 4 hours?", days="7", minutes="240", topic="reviews")
+        result = self.post(dict(body, context=context), path="/api/chat")
+        self.assertIn("21 of 36", result["answer"])
+        self.assertEqual(result["snapshot"], first["snapshot"])
+
+    def test_chat_rejects_mismatched_and_invalid_context(self):
+        first = self.post(request(), path="/api/chat")
+        context = dict(topic="reviews", snapshot=first["snapshot"])
+        for changed in ({"days":"14"}, {"repo":"mobile"}):
+            self.post(dict(request("And the median?", **changed), context=context), 409, path="/api/chat")
+        for invalid in ([], "invalid", {}, dict(context, topic="alert"), dict(context, snapshot="x"),
+                        dict(context, provider="other")):
+            self.post(dict(request(), context=invalid), 400, path="/api/chat")
+
+    def test_chat_never_uses_git_even_in_simulation(self):
+        with patch.object(self.server.live, "snapshot", side_effect=AssertionError("Unexpected Git read")), \
+             patch.object(self.server.live, "report", side_effect=AssertionError("Unexpected Git refresh")), \
+             patch.object(self.server.assistant.provider, "complete", side_effect=AssertionError("Model called")) as call:
+            self.post(dict(question="Commits?", filters={"source":"live"}), 400, path="/api/chat")
+            self.post(request("Live commits?"), 400, path="/api/chat")
+            self.post(request(), 403, origin="http://elsewhere.invalid", path="/api/chat")
+            call.assert_not_called()
+
+    def test_chat_model_status(self):
+        from devpulse.pilot import already_serving
+        self.assertEqual(self.server.assistant.status(), {"mode":"simulated","ready":True})
+        self.assertFalse(Adapter(None).status()["ready"])
+        provider = Mock()
+        provider.ready.return_value = True
+        with patch.object(self.server, "assistant", Adapter(provider, sources=("sample","ml"))):
+            self.assertTrue(already_serving(self.server.server_port))
+            provider.ready.return_value = False
+            with self.assertRaises(RuntimeError):
+                already_serving(self.server.server_port)
+            provider.complete.assert_not_called()
+
+    def test_chat_custom_review_filter_and_threshold(self):
+        result = self.post(request("How many reviews took over 5 hours?", minutes="300", days="14",
+                                   repo="mobile"), path="/api/chat")
+        self.assertEqual(result["scope"]["over_minutes"], 300)
+        self.assertEqual(result["scope"]["repo"], "mobile")
+        self.assertIn("300 minutes", result["answer"])
+        self.assertTrue(all("repo=mobile" in f["citation"]["report"] for f in result["citations"]))
 
     def test_review_example_and_source_citations(self):
         data = self.post(request())
