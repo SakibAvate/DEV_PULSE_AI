@@ -92,6 +92,26 @@ def prepare(folder=FOLDER):
     return runtime / "llama-server.exe"
 
 
+def brief_prompt(request):
+    """Constrain output to an outline. The renderer resolves facts and citations locally."""
+    keys = [row["metric"] for row in request["facts"]]
+    fields = {"lead": keys, "trend": ["up", "down", "flat"], "context": keys}
+    schema = dict(type="object", required=list(fields), additionalProperties=False,
+                  properties={k: dict(type="string", enum=v) for k, v in fields.items()})
+    system = (
+        "Plan a cited engineering briefing. Use the focus metric as lead when specified. "
+        "For a summary choose the largest absolute change as lead. "
+        "Use up for positive change, down for negative, flat for zero. "
+        "Choose a DIFFERENT context metric with the largest remaining absolute change. "
+        "For ties choose the first tied entry. Respond with JSON only."
+    )
+    evidence = {k: request[k] for k in ("focus", "start", "end", "facts")}
+    return dict(model=ALIAS, temperature=0, seed=42, max_tokens=128, stream=False, cache_prompt=False,
+                messages=[dict(role="system", content=system), dict(role="user", content=json.dumps(evidence))],
+                response_format={"type":"json_schema","json_schema":{
+                    "name":"briefing", "strict":True, "schema":schema}})
+
+
 def make_prompt(request):
     route = request["stage"] == "route"
     field = "topic" if route else "operation"
@@ -147,7 +167,10 @@ class LocalQwen:
             return response.status, raw
 
     def complete(self, request, *, timeout):
-        options, data = make_prompt(request)
+        if request["stage"] == "brief":
+            data = brief_prompt(request)
+        else:
+            options, data = make_prompt(request)
         status, raw = self._call("/v1/chat/completions", timeout, data)
         if status != 200:
             raise Rejected
@@ -158,6 +181,10 @@ class LocalQwen:
         if message.get("tool_calls") or message.get("role") != "assistant":
             raise Rejected
         result = json.loads(message["content"], object_pairs_hook=unique_object)
+        if request["stage"] == "brief":
+            if result not in request["options"]:
+                raise Rejected
+            return json.dumps(result)
         if not isinstance(result, dict) or set(result) != {"choice"} or result["choice"] not in options:
             raise Rejected
         return json.dumps(options[result["choice"]])

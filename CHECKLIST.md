@@ -199,8 +199,19 @@
 - [x] Add snapshot alerts and per-repository ML coverage gaps. Offer 180, 365 and 730 days of history.
 - [x] Provide opt-in current-user DPAPI storage, a removal task and saved snapshot restore.
 - [x] Read the earlier account snapshot without modifying it. Verify demo reports in the browser, three fictional Qwen questions and all 144 automated tests.
-- [ ] Confirm the updated dashboard after private sign-in and optional delivery sync.
+- [x] Confirm the updated dashboard after private sign-in with five selected repositories.
+- [x] Verify the live delivery import. The dashboard reported no missing workflow or deployment sources across eight selected repositories.
 - [ ] Obtain separate approval before Module 8, any new model training or publishing.
+
+### Module 7.6. Cited answers, weekly reports and evaluation
+
+- [x] Add Quick and Detailed answers and inspectable GitHub citations.
+- [x] Compare seven complete UTC days against the preceding week and export the report with evidence.
+- [x] Validate local Qwen choices against aggregate evidence and label calculated fallbacks.
+- [x] Run the offline retrieval evaluation, 24 local model trials and 155 tests. Record [results and limitations](docs/module-7-6-results.md).
+- [x] Verify the offline dashboard in a browser and check the Markdown export.
+- [x] Confirm the updated task and local Qwen are running after private sign-in on port 8770.
+- [ ] Obtain separate approval before Module 8 or training any new model.
 
 ## Approval gates
 

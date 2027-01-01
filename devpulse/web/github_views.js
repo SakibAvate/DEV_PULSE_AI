@@ -21,11 +21,12 @@ export function navigation(key) {
   links({days:30,repo:0,mine:true});
   return tab;
 }
-export function overview(target,r,p,tab,repos,safe) {
+export function overview(target,r,p,tab,repos,safe,briefing) {
   target.insertAdjacentHTML("afterbegin",`<div class="gh-line gh-shortcuts">
     <a href="${route("insights",p)}">${r.alerts.length} alerts ↗</a>
     <a href="${route("reviews",p)}">Review details ↗</a>
     <a href="${route("deployments",p)}">Delivery reports ↗</a>
+    ${briefing?`<a href="${route("chat",p)}&weekly=1">Weekly report ↗</a>`:""}
     <a href="${route("chat",p)}">Ask DevPulse ↗</a></div>`);
   if(tab==="overview"){
     const rows=r.breakdown.map(b=>{
@@ -45,11 +46,16 @@ const block=(title,content)=>`<article class="card"><h2>${title}</h2>${content}<
 const line=(title,detail)=>`<div class="gh-line gh-row"><b>${title}</b><small>${detail}</small></div>`;
 const show=n=>n==null?"—":n;
 
-export function render({tab,r,safe,repos,target,api,params,state,chart}) {
+export function render({tab,r,safe,repos,target,api,params,state,chart,briefing}) {
   const cur=r.current, prev=r.previous, name=id=>safe(repos.get(id).name);
   const header=`<div class="gh-line"><small>${r.start} – ${r.end} UTC · last day partial</small>
     <small>Compared with ${r.previous_start} – ${r.previous_end}</small></div>`;
   let html="";
+  if(tab==="chat" && briefing){
+    target.innerHTML=header;
+    briefing.conversation(target,{api,params,safe,repos,state});
+    return;
+  }
   if(tab==="reviews"){
     const pull=p=>line(name(p.repo)+" · "+(p.number?"PR #"+p.number:"Pull request"),
       p.day+" · "+(p.merged?"Merged":p.closed?"Closed":p.closed===false?"Open":"Unmerged")+" · "+

@@ -32,7 +32,7 @@ def enrich(report, records, delivery, history):
     pulls, reviews = [], []
     for key in keys:
         for event in records[key]:
-            if event["day"] < report["start"] or (report["mine"] and not event["mine"]):
+            if not report["start"] <= event["day"] <= report["end"] or (report["mine"] and not event["mine"]):
                 continue
             item = dict(repo=key, day=event["day"], number=event.get("number"))
             if event["kind"] == "pulls":

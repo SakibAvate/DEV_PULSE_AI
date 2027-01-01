@@ -45,11 +45,18 @@ The data source selector changes between GitHub, Synthetic and Local Git. The Li
 
 ## Optional local answers
 
-The three report questions use the selected filters, retrieve the latest stored counts and show current and previous evidence. Use **DevPulse: GitHub dashboard with local Qwen** instead of the regular GitHub task to enable the existing Qwen model. Stop the regular task on 8770 and the synthetic pilot on 8769 first. Wait for model initialization before signing in.
+Run **DevPulse: GitHub dashboard with local Qwen** to use the existing model. Stop the regular task on 8770 and the synthetic pilot on 8769 first. Wait for model initialization before signing in. The regular GitHub task also supports reports using local calculations.
 
-In GitHub mode **Ask DevPulse** accepts typed questions such as “How did commits change?” and “Which repository had the most commits?” Use the filters for scope and ask about one metric per question. Changing filters resets the conversation. The evidence section shows the selected dates and counts. Ranking and timing calculations stay in Python.
+Open [Ask DevPulse](http://127.0.0.1:8770/?view=github&tab=chat). Choose your repository, contributor and date range with the filters. Changing filters resets the conversation. Ask about one metric at a time. Try “Why did commits change?” or “Which repository had the most issues?”
 
-Typed text is matched locally against supported metric patterns. Only fixed questions, generic labels, dates, integer counters and answer choices reach local Qwen. Python verifies the choice and supplies the numbers. If the choice cannot be validated, the dashboard shows a verified calculation. Synthetic chat continues to use the separate synthetic API.
+- **Quick** gives the main comparison. **Detailed** adds related measures, relevant repository changes and limitations. Counts alone cannot establish causes.
+- **Weekly report** generates a detailed comparison on demand. It keeps the repository and contributor filters and uses the seven complete UTC days before the sync date versus the preceding seven. It overrides the date selector. A saved report stays anchored to its original sync. Sync again for a more recent week.
+- Select **E1**, **E2** or another reference to check its source, scope, snapshot, dates and values. A reference can support more than one sentence. Delivery always covers all contributors. Unavailable data means there is no usable observation or import for that scope.
+- **Download Markdown** saves the answer and evidence table through your browser. The export can contain private repository names and activity counts. Review it before sharing.
+
+DevPulse matches typed questions to local report fields. Only fixed prompts, generic labels, dates, integer counts, their differences and response choices reach local Qwen. For a detailed comparison, Qwen proposes a lead, trend and related count. Python checks the selection, computes the numbers and renders the text and evidence. **Verified fallback** means the proposed outline failed validation or was unavailable. **Verified calculation** uses the report directly. Timing values, rankings, typed text and repository identities stay outside the model. Synthetic chat has its own API and a separate answer-length selector.
+
+See [evaluation results and reproduction steps](module-7-6-results.md).
 
 ## Storage and limitations
 

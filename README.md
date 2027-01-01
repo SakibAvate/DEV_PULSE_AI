@@ -6,7 +6,7 @@ Open [Ask DevPulse](http://127.0.0.1:8769/?view=chat) to explore synthetic engin
 
 ## Run, debug and monitor in VS Code on Windows
 
-For Module 7.5, restart the GitHub task and open [GitHub activity](http://127.0.0.1:8770/?view=github). After confirming your account, choose **Open saved report** or sync a new selection. The header selects GitHub, synthetic reports or local Git. In GitHub mode the main report links share the selected repository, contributor scope and dates. See [sign-in, optional delivery permissions, chat and alerts](docs/github-dashboard.md).
+For Module 7.6, start **DevPulse: GitHub dashboard with local Qwen** and open [GitHub activity](http://127.0.0.1:8770/?view=github). After confirming your account, choose **Open saved report** or sync a new selection. In [Ask DevPulse](http://127.0.0.1:8770/?view=github&tab=chat), compare **Quick** and **Detailed** answers or choose **Weekly report**. Select an evidence number to inspect both periods. See the [GitHub walkthrough](docs/github-dashboard.md) and [RAG and local model evaluation](docs/module-7-6-results.md).
 
 For real account activity, follow the [GitHub dashboard walkthrough](docs/github-dashboard.md). The optional [identity check](docs/github-auth.md) verifies your account once and exits.
 
@@ -15,7 +15,8 @@ Open the project folder containing `.vscode` and `.venv`. The tasks call the wor
 | Goal | Action | Dashboard |
 | --- | --- | --- |
 | Sync selected GitHub repositories | **Terminal → Run Task → DevPulse: GitHub dashboard** | [GitHub on port 8770](http://127.0.0.1:8770/?view=github) |
-| Answer preset GitHub questions with local Qwen | **DevPulse: GitHub dashboard with local Qwen** | [Same port 8770](http://127.0.0.1:8770/?view=github) |
+| Ask questions and export weekly reports | **DevPulse: GitHub dashboard with local Qwen** | [Ask DevPulse](http://127.0.0.1:8770/?view=github&tab=chat) |
+| Evaluate retrieval and Qwen on fictional data | **DevPulse: Evaluate GitHub RAG and local Qwen** | [Run instructions and results](docs/module-7-6-results.md) |
 | Explore the GitHub dashboard offline | **DevPulse: GitHub offline demo** | [Demo on port 8771](http://127.0.0.1:8771/?view=github) |
 | Chat with local Qwen | Choose **Terminal → Run Task → DevPulse: Run local Qwen (synthetic only)** and wait for the chat link | [Ask DevPulse on port 8769](http://127.0.0.1:8769/?view=chat) |
 | Preview chat with simulated answers | Press **Ctrl+Shift+B** | [Simulation on port 8767](http://127.0.0.1:8767/?view=chat) |

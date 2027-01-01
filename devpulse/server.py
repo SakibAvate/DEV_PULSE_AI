@@ -28,6 +28,7 @@ WEB = Path(__file__).parent / "web"
 ASSETS = {
     "/github.js": ("github.js", "text/javascript; charset=utf-8"),
     "/github_views.js": ("github_views.js", "text/javascript; charset=utf-8"),
+    "/briefing.js": ("briefing.js", "text/javascript; charset=utf-8"),
     "/github.css": ("github.css", "text/css; charset=utf-8"),
     "/": ("index.html", "text/html; charset=utf-8"),
     "/app.css": ("app.css", "text/css; charset=utf-8"),

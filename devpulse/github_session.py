@@ -9,6 +9,7 @@ from time import monotonic
 from .github_auth import AuthError
 from .github_report import QUESTIONS, answer, build_report
 from .github_views import enrich, chat_answer
+from .briefing import brief, weekly_request
 
 
 def save(path, uid, stamp, records, history=180, delivery=None):
@@ -73,7 +74,7 @@ class Session:
             return dict(login=self.source.login, demo=self.source.demo, repos=list(self.catalog.values()),
                         selected=self.selected, stamp=self.stamp, error=self.error, progress=self.progress,
                         auto=self.auto, questions=QUESTIONS, qwen=bool(self.adapter), unified=True,
-                        history=self.history, delivery=self.delivery is not None,
+                        history=self.history, delivery=self.delivery is not None, briefing=True,
                         saved=self.saved[0] if self.saved and not self.stamp else None)
 
     def start(self, keys, auto, history=None, delivery=None):
@@ -149,9 +150,13 @@ class Session:
         if set(data) in ({"action", "keys", "auto"}, {"action","keys","auto","history","delivery"}) and data["action"] == "sync":
             self.start(data["keys"], data["auto"], data.get("history"), data.get("delivery"))
             return self.status()
-        if set(data) != {"action", "repo", "mine", "days", "stamp", "question"} or data["action"] not in ("report","chat"):
+        fields = {"action", "repo", "mine", "days", "stamp", "question"}
+        detailed_api = data.get("action") == "brief"
+        if detailed_api:
+            fields.add("style")
+        if set(data) != fields or data["action"] not in ("report","chat","brief"):
             raise ValueError
-        chat = data["action"] == "chat"
+        chat = data["action"] in ("chat","brief")
         repo, days, mine, question = (data[k] for k in ("repo", "days", "mine", "question"))
         with self.lock:
             stamp = self.stamp
@@ -163,9 +168,13 @@ class Session:
                     not isinstance(question, str) or (not chat and question and question not in QUESTIONS)):
                 raise ValueError
             records = load(self.path, self.source.uid, stamp, self.selected)
-        report = build_report(records, stamp, days, mine, repo)
+        weekly = detailed_api and weekly_request(question)
+        report = build_report(records, stamp, 7 if weekly else days, mine, repo, complete=weekly)
         enrich(report, records, delivery, history)
-        if chat:
+        if detailed_api:
+            report = brief(report, question, data["style"], self.adapter, weekly)
+            report["demo"] = self.source.demo
+        elif chat:
             report = chat_answer(report, question, self.adapter)
         elif question:
             report["answer"] = answer(report, question, self.adapter)

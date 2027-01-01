@@ -97,6 +97,7 @@ export function startChat({safe, icon}) {
     <article class="chat-room card" aria-label="Conversation">
       <div class="room-bar">
         <div id="model-state" role="status">Checking assistant…</div>
+        <select aria-label="Answer length" id="sample-style"><option value="quick">Quick</option><option value="detailed">Detailed</option></select>
         <button id="new-chat">${icon("plus")} New chat</button>
       </div>
       <div id="transcript" tabindex="0" aria-label="Conversation history" role="log" aria-live="polite"></div>
@@ -283,7 +284,7 @@ export function startChat({safe, icon}) {
       $(".fact-buttons").append(button);
     }
   }
-  function appendReply(data, elapsed, node, filters) {
+  function appendReply(data, elapsed, node, filters, style) {
     const rows = data.citations || data.facts || [];
     const model = data.mode === "simulated" ? "Simulation" : data.mode === "local" ? "Local Qwen" : "Evidence only";
     const answer = (data.answer || data.message).replace(/(?:\s*\[E\d+\])+$/,"");
@@ -295,6 +296,14 @@ export function startChat({safe, icon}) {
       node.insertAdjacentHTML("beforeend", `<div class="chat-chips">${options.map(([t,,,q])=>
         `<button data-topic="${t}" data-question="${safe(q)}">${safe(names[t])}</button>`).join("")}</div>`);
       return;
+    }
+    if(style==="detailed"){
+      for(const fact of rows){
+        const detail=document.createElement("p");
+        detail.textContent=fieldLabel(fact.field)+" · "+describe(fact)+" ("+factPeriod(data.scope,fact)+"). "+
+          (fact.citation?.calculation||"")+" ["+fact.id+"]";
+        node.append(detail);
+      }
     }
     last = {topic:data.scope.topic, snapshot:data.snapshot, metric:filters.metric,
       custom:!!filters.pr || (filters.minutes && filters.minutes!=="240")};
@@ -324,6 +333,7 @@ export function startChat({safe, icon}) {
 
   async function ask(text, topic, snapshotId, metricKey) {
     if (!report || pending || !text) return;
+    const style=$("#sample-style").value;
     const filters = {...scope};
     if (topic) filters.topic = topic;
     const body = {question:text,filters};
@@ -379,7 +389,7 @@ export function startChat({safe, icon}) {
           refresh.onclick = loadReport;
           node.append(" ",refresh);
         }
-      } else appendReply(data,performance.now()-start,node,filters);
+      } else appendReply(data,performance.now()-start,node,filters,style);
     } catch {
       if (pending !== controller) return;
       node.textContent = "No response from DevPulse. Check the server and try again. ";

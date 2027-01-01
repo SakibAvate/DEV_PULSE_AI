@@ -29,13 +29,14 @@ def summarize(events):
     closed = [e["closed_hours"] for e in events if e.get("closed_hours") is not None]
     return dict({k: counts[k] for k in LABELS if k not in ("merged", "active")},
                 active=len({e["day"] for e in events}), merged=sum(p["merged"] for p in pulls),
+                commit_days=len({e["day"] for e in events if e["kind"] == "commits"}),
                 closed=len(closed), reviewed=len(waits),
                 review_minutes=round(median(waits), 1) if waits else None,
                 resolution_hours=round(median(closed), 1) if closed else None)
 
 
-def build_report(records, stamp, days, mine, repo):
-    end = date.fromisoformat(stamp[:10])
+def build_report(records, stamp, days, mine, repo, *, complete=False):
+    end = date.fromisoformat(stamp[:10]) - timedelta(days=int(complete))
     start = end - timedelta(days=days-1)
     previous = start - timedelta(days=days)
     daily = Counter()
@@ -43,7 +44,7 @@ def build_report(records, stamp, days, mine, repo):
     for key, events in records.items():
         if repo and key != repo:
             continue
-        rows = [e for e in events if (not mine or e["mine"]) and e["day"] >= previous.isoformat()]
+        rows = [e for e in events if (not mine or e["mine"]) and previous.isoformat() <= e["day"] <= end.isoformat()]
         recent = [e for e in rows if e["day"] >= start.isoformat()]
         earlier = [e for e in rows if e["day"] < start.isoformat()]
         prior.extend(earlier)

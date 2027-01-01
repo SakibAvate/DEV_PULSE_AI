@@ -7,6 +7,19 @@ header nav {min-width:0;overflow-x:auto;overflow-y:hidden;white-space:nowrap;scr
 #gh-chat {display:flex;gap:10px;margin:18px 0 10px}
 #gh-chat input {flex:1;min-width:0;background:var(--raised);padding:12px;border-radius:9px;border:1px solid var(--line)}
 #gh-thread {max-height:46vh;overflow:auto;overflow-wrap:anywhere}
+.gh-conversation #gh-thread {position:relative;max-height:52vh;margin-top:16px;border-block:1px solid var(--line);scrollbar-width:thin}
+.brief-controls {display:flex;gap:8px;flex-wrap:wrap}
+.brief-start {padding:clamp(24px,5vw,66px) 4%}
+.brief-start h2 {font-size:clamp(20px,2vw,27px);letter-spacing:-.04em}
+.brief-turn {padding:16px 10px 22px 0}
+.brief-you {width:fit-content;margin:0 0 18px auto;background:var(--raised);border-radius:12px;padding:10px 16px}
+.brief-response {max-width:85ch}
+.brief-response h3 {margin:18px 0 0;font-size:13px;color:var(--cyan)}
+.github #content .brief-response p {color:var(--text);font-size:15px;line-height:1.65;margin:5px 0 9px}
+.brief-ref {color:var(--lime);background:var(--raised);padding:2px 6px;border-radius:6px;font-size:12px;font-weight:600}
+.brief-ref:hover {text-decoration:underline}
+.chat #sample-style {font-size:12px;background:var(--raised);color:var(--text);border-radius:7px;appearance:auto;padding:6px}
+.chat .room-bar {flex-wrap:wrap}
 #gh-thread .gh-row {padding-bottom:8px}
 #gh-thread details a {display:inline-block;margin-top:10px}
 #restore {margin-bottom:18px}

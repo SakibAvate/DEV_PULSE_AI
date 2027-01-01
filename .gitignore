@@ -14,3 +14,4 @@ __pycache__/
 /data/ml/
 /data/llm/
 /data/*.dpapi
+/data/eval-76-*.json

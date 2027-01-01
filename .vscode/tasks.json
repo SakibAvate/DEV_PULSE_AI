@@ -2,6 +2,14 @@
   "version": "2.0.0",
   "tasks": [
     {
+      "label": "DevPulse: Evaluate GitHub RAG and local Qwen",
+      "type": "process",
+      "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",
+      "args": ["-B", "-u", "-m", "devpulse.eval_briefing", "--qwen"],
+      "options": {"cwd": "${workspaceFolder}"},
+      "problemMatcher": []
+    },
+    {
       "label": "DevPulse: Forget saved GitHub token",
       "type": "process",
       "command": "${workspaceFolder}\\.venv\\Scripts\\python.exe",

@@ -50,6 +50,7 @@ export async function startGithub(safe) {
     return;
   }
   const views = state.unified ? await import("./github_views.js") : null;
+  const briefing = state.briefing ? await import("./briefing.js") : null;
   const params = new URLSearchParams(location.search);
   const tab = views ? views.navigation(params.get("tab")) : "github";
   if (!views) {
@@ -122,7 +123,7 @@ export async function startGithub(safe) {
       const r=await api(params);
       if (seq!==request) return;
       if(views && !question && !["github","overview"].includes(tab)){
-        views.render({tab,r,safe,repos,target,api,params,state,chart});
+        views.render({tab,r,safe,repos,target,api,params,state,chart,briefing});
         return;
       }
       if (question) {
@@ -157,7 +158,7 @@ export async function startGithub(safe) {
             <small>${c.values.history}/90 days · ${c.values.active}/60 active · ${c.values.commits}/500 commits</small></div></div>`;
         }).join("")}</article>
         <details class="card"><summary>What counts as activity?</summary><p>Commits on each default branch use commit date and linked author. My activity uses your GitHub account ID. Days count commits, pull requests opened, reviews submitted and issues opened. Reviews cover PRs created in the imported history. Forks can share commits. Counts may differ from your GitHub contributions graph.</p></details>`;
-      if(views) views.overview(target,r,params,tab,repos,safe);
+      if(views) views.overview(target,r,params,tab,repos,safe,briefing);
     } catch(e) { if (seq===request) target.textContent=e.message; }
   }
   $("#metrics").onclick=e=>{if(e.target.dataset.question) report(e.target.dataset.question);};
